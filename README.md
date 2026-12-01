@@ -33,6 +33,6 @@ Upload the whole folder to any static host (Netlify, Vercel, GitHub Pages, Cloud
 
 The email, LinkedIn link and resume used by the Contact Me station are in `CONTACT` near the top of `js/village-logic.js`.
 
-## Debug overlay
+## Test keys
 
-The collision debug overlay (**G** opens it in a scene, **P** copies the map) is switched off. Set `DEBUG_KEYS` to `true` near the top of `js/village-logic.js` to use it while editing maps.
+The test keys are switched off: **G** (collision overlay in a scene), **P** (copies the map) and **U** (unlocks Whiskey in the dojo). Set `DEBUG_KEYS` to `true` near the top of `js/village-logic.js` to use them while editing.

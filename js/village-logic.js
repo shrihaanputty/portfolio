@@ -411,7 +411,8 @@ const LOADER_LINES = {
 };
 const LOADER_READY = "Ready. Let's go!";
 
-// Collision debug overlay: true lets G open it in a scene and P copy the map. Off on the live site.
+// Test keys, off on the live site. true: G opens the collision overlay in a scene, P copies the map, U (in the dojo)
+// unlocks Whiskey.
 const DEBUG_KEYS = false;
 
 // ===== CONTACT ME: edit your details here =====
@@ -2842,7 +2843,7 @@ function createDojoGame(root, api) {
   }
   var SCREENS = { select: selectScreen, vs: vsScreen, fight: fightScreen, results: resultsScreen };
 
-  // TEMP DEBUG ("U"): unlocks Whiskey so the reveal can be tested; press again to lock him back. Remove before launch.
+  // Test key ("U", only when DEBUG_KEYS is on): unlocks Whiskey so the reveal can be tested; press again to lock him back.
   function debugUnlock() {
     if (busy) return;
     var on = !DOJO_SAVE.whiskeyUnlocked;
@@ -2855,7 +2856,7 @@ function createDojoGame(root, api) {
   }
   function onKeyDown(e) {
     if (dead || !root.isConnected) return;
-    if (e.key === "u" || e.key === "U") { debugUnlock(); return; }   // TEMP DEBUG
+    if (DEBUG_KEYS && (e.key === "u" || e.key === "U")) { debugUnlock(); return; }   // test key, off on the live site
     if (keyHandler) keyHandler(e);
   }
   function onKeyUp(e) { if (!dead && keyUpHandler) keyUpHandler(e); }
