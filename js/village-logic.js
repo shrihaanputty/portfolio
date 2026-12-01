@@ -107,6 +107,58 @@ const VILLAGE_MAP_NEW = [
   "################################################################################"
 ];
 const VILLAGE_MAP = VILLAGE_SET === "new" ? VILLAGE_MAP_NEW : VILLAGE_MAP_OLD;
+// ===== VILLAGE: the dirt path =====
+// "=" = dirt path, "." = anything else (grass, or blocked: see VILLAGE_MAP). Same 24 px tiles as VILLAGE_MAP_NEW, read from the
+// village art. Clicking a building walks him along the path, onto grass only where he has to (see walkTo).
+const VILLAGE_DIRT_NEW = [
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................",
+  "...............................============.....................................",
+  "...............................============.....................................",
+  "...............................============.....................................",
+  "...............................============..........====.......................",
+  "..............................=============.........======......................",
+  "...........====================================================.................",
+  "...........====================================================.................",
+  "...........==========......====================================.................",
+  "...........========.........===================================.................",
+  "...............................=============================.=..................",
+  "...............................===========.......=========......................",
+  "...............................==========..........======.......................",
+  "...............................====.................=====.......................",
+  "...............................===...................====.......................",
+  "...............................====..................====.......................",
+  "...............................====..................====.......................",
+  "...............................====..................====.......................",
+  ".....................====......====..................====.......................",
+  ".....................=====....====...................====.......................",
+  ".....................==============..................====.......................",
+  ".....................==============........====......===========================",
+  "..............................======......======....============================",
+  "...............................=================================================",
+  "...............................=================================================",
+  "................................................................................",
+  "................................................................................",
+  "................................................................................"
+];
+const VILLAGE_DIRT = VILLAGE_SET === "new" ? VILLAGE_DIRT_NEW : null;
+var GRASS_COST = 5;   // a building walk treats each grass tile like 6 dirt tiles, so it stays on the path unless there's no other way
 // ===== VILLAGE: depth layering =====
 // The parts he can walk BEHIND: roof tops, upper canopies, mailbox tops. x, y, w, h = the rectangle cut from the village art
 // (artboard px); base = the object's base line. While his feet are above the base line, that piece is drawn over him and the dog.
@@ -332,8 +384,8 @@ const FIGHTERS = {
                     ai: { reaction: 360, block: 0.6, aggression: 0.4, combo: 0.3, jump: 0.1, duck: 0.35, low: 0.25 } },                 // medium, patient
   student_green:  { name: "MANTIS",     title: "THE WALL",       power: 5, speed: 2, defence: 4, special: "THE WALL",
                     ai: { reaction: 440, block: 0.35, aggression: 0.65, combo: 0.2, jump: 0.06, duck: 0.15, low: 0.3 } },               // medium, slow but heavy
-  dog:            { name: "WHISKEY",    title: "THE GOOD BOY",   power: 4, speed: 5, defence: 1, locked: true, special: "ZOOMIES",
-                    ai: { reaction: 140, block: 0.35, aggression: 0.9, combo: 0.35, chaos: 0.3, jump: 0.6, duck: 0.2, low: 0.2 } }    // hard and chaotic
+  dog:            { name: "WHISKEY",    title: "THE GOOD BOY",   power: 5, speed: 5, defence: 5, locked: true, special: "ZOOMIES",
+                    ai: { reaction: 110, block: 0.85, aggression: 0.8, combo: 0.7, chaos: 0.08, jump: 0.35, duck: 0.6, low: 0.4, cross: 0.6 } }   // the secret boss: harder than Master Shifu
 };
 
 // ===== SHRIHAAN'S DOJO: fight tuning (every number for the fight lives here) =====
@@ -591,8 +643,9 @@ var ROAM_STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 var ROAM_STEP = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
 // Click-walk: plan a route from the tile he stands on (or is stepping into) to the tile at (x, y), and store it in R.path
 // as the middle of each tile. avoid(c, r) marks tiles to steer clear of (doormats, interaction zones) unless the click
-// itself is on one. Returns false if there is no way there.
-function roamGo(R, x, y, avoid) {
+// itself is on one. cost(c, r), if given, adds to a tile's price (e.g. grass on a walk to a building). Returns false if there
+// is no way there.
+function roamGo(R, x, y, avoid, cost) {
   var g = R.g, from = g.under(R.tgt || R.pos), to = g.under({ x: x, y: y });
   if (!g.ok(to.c, to.r)) {                              // blocked spot: the closest walkable tile within about 96 px
     var best = null, bd = 1e9, n = Math.max(2, Math.round(96 / g.tile));
@@ -604,7 +657,7 @@ function roamGo(R, x, y, avoid) {
     if (!best) return false;
     to = best;
   }
-  var tiles = roamPath(g, from, to, function (c, r) { return avoid && avoid(c, r) && !(c === to.c && r === to.r) ? 40 : 0; });
+  var tiles = roamPath(g, from, to, function (c, r) { return (avoid && avoid(c, r) && !(c === to.c && r === to.r) ? 40 : 0) + (cost ? cost(c, r) : 0); });
   if (!tiles) return false;
   R.path = [g.spot(from.c, from.r)].concat(tiles.map(function (t) { return g.spot(t.c, t.r); }));   // starts by lining up on his own tile
   return true;
@@ -3203,9 +3256,11 @@ class Village extends GameLogic {
   }
 
   // Click / tap: walk to that spot with A*, around obstacles. Returns false if there is no way there.
+  // Heading for a building's door, the route keeps to the dirt path; a click on open ground takes the shortest way.
   walkTo(x, y, goal) {
     var goalId = goal && goal.type === "door" ? goal.id : null, skip = this._noDoor;
-    var ok = roamGo(this._roam, x, y, function (c, r) { var z = VILLAGE_ZONE[c + "," + r]; return !!z && z !== goalId && z !== skip; });   // steer clear of other doors
+    var grass = goalId && VILLAGE_DIRT ? function (c, r) { return VILLAGE_DIRT[r][c] === "=" ? 0 : GRASS_COST; } : null;   // to a building: stay on the path
+    var ok = roamGo(this._roam, x, y, function (c, r) { var z = VILLAGE_ZONE[c + "," + r]; return !!z && z !== goalId && z !== skip; }, grass);   // steer clear of other doors
     if (!ok) return false;
     this._goal = goal || null;
     if (!this._raf) this.startLoop();
