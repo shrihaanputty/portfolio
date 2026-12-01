@@ -413,8 +413,8 @@ const LOADER_READY = "Ready. Let's go!";
 
 // ===== CONTACT ME: edit your details here =====
 const CONTACT = {
-  EMAIL: "[your email]",
-  LINKEDIN: "[your LinkedIn URL]",
+  EMAIL: "shrihaanputty@gmail.com",
+  LINKEDIN: "https://www.linkedin.com/in/shrihaan-putty-65b975229/",
   RESUME: "./assets/d0880589de46a122c62ebaf4e22c153d.pdf"   // the resume PDF, downloaded by the station's RESUME ticket
 };
 

@@ -29,16 +29,10 @@ Upload the whole folder to any static host (Netlify, Vercel, GitHub Pages, Cloud
 | `js/main.js` | Mounts the game and handles window scaling |
 | `assets/` | Art, sprite sheets and the resume PDF |
 
-## Before you publish
+## Contact details
 
-Contact details are still placeholders. Set them in `CONTACT` near the top of `js/village-logic.js`:
+The email, LinkedIn link and resume used by the Contact Me station are in `CONTACT` near the top of `js/village-logic.js`.
 
-```js
-const CONTACT = {
-  EMAIL: "[your email]",
-  LINKEDIN: "[your LinkedIn URL]",
-  ...
-};
-```
+## Still to do
 
 The collision debug overlay is still switched on: pressing **G** in a scene opens it, and **P** copies the map. Turn it off in `onKey` in `js/village-logic.js` if visitors shouldn't be able to open it.
