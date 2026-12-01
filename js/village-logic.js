@@ -411,6 +411,9 @@ const LOADER_LINES = {
 };
 const LOADER_READY = "Ready. Let's go!";
 
+// Collision debug overlay: true lets G open it in a scene and P copy the map. Off on the live site.
+const DEBUG_KEYS = false;
+
 // ===== CONTACT ME: edit your details here =====
 const CONTACT = {
   EMAIL: "shrihaanputty@gmail.com",
@@ -3142,6 +3145,7 @@ class Village extends GameLogic {
       else if (Date.now() - this._roamAt > 300 && this.inNearNpc()) { e.preventDefault(); this.inTalk(); }   // talk again without leaving the zone
       return;
     }
+    if (!DEBUG_KEYS) return;
     if (k === "g") { this.setState({ dbg: !this.state.dbg, dbgMsg: "" }); this.drawDebug(0); return; }   // debug overlay
     if (k === "p" && this.state.dbg) this.copyMap();
   }
