@@ -10,7 +10,7 @@ var EXPERIENCE_MENU = [
     role: "Partnerships & Growth",
     about: "A social impact platform connecting skilled volunteers and corporate CSR programmes with nonprofits.",
     bullets: [
-      "Owned B2B corporate and CSR partnerships end to end, from pitch to close, building a pipeline of about ₹60 lakh.",
+      "Owned B2B and CSR partnerships from pitch to close, building a pipeline that contributes 1/3 of total revenue.",
       "Shaped the go-to-market approach: packaged mentoring, volunteering and NGO support into tiered offers.",
       "Built a segmentation framework for lead generation and tailored pitches.",
       "Set up a generative AI workflow that automates company research and drafts personalised outreach.",
@@ -23,7 +23,7 @@ var EXPERIENCE_MENU = [
     dish: "BROWNRICE CAPITAL",
     dates: "APR – JUL 2025",
     role: "Research Analyst & Sales",
-    about: "[ONE-LINE DESCRIPTION OF BROWNRICE CAPITAL]",
+    about: "A leading crypto market maker providing liquidity solutions across various digital assets.",
     bullets: [
       "Wrote research reports on crypto markets to support market-making decisions.",
       "Brought in over $60,000 in client business through targeted prospecting and customised pitches."
@@ -76,7 +76,7 @@ var XM = {
   bullet: 30, bulletMin: 20,                   // bullet text size, and how far auto-fit may shrink it
   coverMs: 500, turnMs: 400
 };
-var XM_NUMBERS = /(₹\s?\d[\d,.]*(?:\s?(?:lakh|crore))?|\$\d[\d,.]*\+?|\b\d+(?:\.\d+)?[xX]\b|\b\d+(?:\.\d+)?K\b\+?)/g;
+var XM_NUMBERS = /(\b\d+\/\d+\b|₹\s?\d[\d,.]*(?:\s?(?:lakh|crore))?|\$\d[\d,.]*\+?|\b\d+(?:\.\d+)?[xX]\b|\b\d+(?:\.\d+)?K\b\+?)/g;
 
 // Builds the menu on top of the page (it covers the whole window, so on a phone it can use all of it).
 // opts: { mobile: true for touch devices, onClose: called once the menu should go away }

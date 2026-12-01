@@ -41,6 +41,4 @@ const CONTACT = {
 };
 ```
 
-Brownrice Capital's one-line description in `EXPERIENCE_MENU` (`js/experience-menu.js`) is still a placeholder.
-
 The collision debug overlay is still switched on: pressing **G** in a scene opens it, and **P** copies the map. Turn it off in `onKey` in `js/village-logic.js` if visitors shouldn't be able to open it.
