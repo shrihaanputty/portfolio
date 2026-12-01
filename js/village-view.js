@@ -89,7 +89,7 @@ function renderVillage(v) {
       )
     ] : null,
     v.moveHintOn ? [
-      h("div", { className: `move-hint ${v.moveHintCls}` }, "WASD / arrows or click to move")
+      h("div", { className: `move-hint ${v.moveHintCls}` }, v.moveHintText)
     ] : null,
     h("div", { className: "vdepth" },
       (v.vFront || []).map(function (f, i) {
@@ -107,7 +107,7 @@ function renderVillage(v) {
         h("div", { role: "img", "aria-label": "Chibi trainer character", style: css(`position: absolute; left: 0; top: 0; transform: translate(${v.charX}px, ${v.charY}px); z-index: ${v.charZ}; pointer-events: none;`) }, h("div", { className: "spr-host", "data-spr": "vchar" }))
       ] : null
     ),
-    h("div", { className: "hud", style: { "position": "absolute", "zIndex": "20", "left": "16px", "top": "14px", "padding": "10px 14px", "background": "rgba(30, 26, 20, 0.55)", "color": "#fdf6e3", "fontSize": "10px", "lineHeight": "1.6", "borderRadius": "8px", "pointerEvents": "none" } }, "Click a building to visit"),
+    h("div", { className: "hud", style: { "position": "absolute", "zIndex": "20", "left": "16px", "top": "14px", "padding": "10px 14px", "background": "rgba(30, 26, 20, 0.55)", "color": "#fdf6e3", "fontSize": "10px", "lineHeight": "1.6", "borderRadius": "8px", "pointerEvents": "none" } }, v.hudText),
     h("button", { className: "burger", "aria-label": "Open menu", "aria-expanded": v.menuOpen, onClick: v.openMenu },
       h("span", { className: "burger-bar" }),
       h("span", { className: "burger-bar" }),
@@ -416,8 +416,8 @@ function renderVillage(v) {
                     )
                   ),
                   h("div", { className: "ab-cue" },
-                    "SCROLL ",
-                    h("span", { className: "ab-blink" }, "▼")
+                    v.abCueText,
+                    h("span", { className: "ab-blink" }, v.abCueArrow)
                   )
                 )
               ),

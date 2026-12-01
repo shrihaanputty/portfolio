@@ -88,6 +88,7 @@ function createExperienceMenu(opts) {
   var idx = -1;                 // -1 = closed cover, 0..N-1 = the dishes, N = "more dishes coming soon"
   var busy = false, closing = false, dead = false;
   var timers = [], L = null, cur = null;
+  var touch = !!(win.DEVICE && win.DEVICE.touch);   // phones and tablets (js/device.js): bigger text and tap targets via css/touch.css
   var pageImg = new Image();
   pageImg.src = XM.page;
 
@@ -127,7 +128,7 @@ function createExperienceMenu(opts) {
     var aw = vw - 2 * m, ah = vh - 2 * m - promptH;
     var fit = Math.min(aw / XM.w, ah / XM.h);
     var o = { vw: vw, vh: vh, m: m, promptH: promptH, Sc: fit };
-    if (fit >= 0.55) {
+    if (fit >= 0.55 || (touch && vw > vh)) {          // a phone held sideways keeps the laptop shape too
       // big enough: the page keeps the art's exact shape and size, the cover sits right on top of it
       o.compact = false; o.S = fit; o.F = 1; o.W = XM.w; o.H = XM.h;
       o.bw = XM.w * fit; o.bh = XM.h * fit;
@@ -158,7 +159,10 @@ function createExperienceMenu(opts) {
     prompt.style.left = Math.round(L.cx + cw / 2) + "px";
     prompt.style.top = Math.round(L.cy + ch + L.promptH * 0.15) + "px";
     prompt.style.fontSize = Math.max(10, Math.min(18, Math.round(18 * L.Sc / 0.9))) + "px";
-    var size = Math.round(Math.max(32, Math.min(44, 44 * L.S)));
+    root.style.setProperty("--u", (1 / L.S).toFixed(4));     // touch CSS: art units per screen px (pages), so text can stay >= 12 px
+    root.style.setProperty("--uc", (1 / L.Sc).toFixed(4));   // the same for the cover
+    var size = touch ? Math.max(14, Math.round(44 * L.S))           // touch: the laptop proportion; the tap area is 44 px (css/touch.css)
+      : Math.round(Math.max(32, Math.min(44, 44 * L.S)));
     var x = L.bx + (L.W - 6 * L.F) * L.S - size / 2, y = L.by + 22 * L.F * L.S - size / 2;
     closeBtn.style.width = closeBtn.style.height = size + "px";
     closeBtn.style.fontSize = Math.round(size * 0.34) + "px";
@@ -246,7 +250,7 @@ function createExperienceMenu(opts) {
   // Small screens: the page art as a 9-slice (corners as drawn, edges and paper stretched, frame drawn at F), painted into a
   // canvas in whole device pixels with smoothing off. (CSS border-image leaves faint seams between the slices.)
   function drawFrame(f) {
-    var dpr = win.devicePixelRatio || 1, k = L.S * dpr, s = XM.slice, F = L.F;
+    var dpr = win.DEVICE ? win.DEVICE.dpr() : (win.devicePixelRatio || 1), k = L.S * dpr, s = XM.slice, F = L.F;
     var Wd = Math.round(L.W * k), Hd = Math.round(L.H * k);
     var cv = el("canvas", "xm-frame-cv", f);
     cv.width = Wd; cv.height = Hd;
@@ -272,7 +276,7 @@ function createExperienceMenu(opts) {
     var size = XM.bullet;
     right.classList.remove("scroll");
     right.style.setProperty("--xm-b", size + "px");
-    var floor = Math.max(XM.bulletMin, Math.ceil(13 / L.S));
+    var floor = touch ? Math.ceil(9.5 / L.S) : Math.max(XM.bulletMin, Math.ceil(13 / L.S));   // touch: about 9.5 px at the least
     while (right.scrollHeight > right.clientHeight + 1 && size > floor) {
       size -= 1;
       right.style.setProperty("--xm-b", size + "px");

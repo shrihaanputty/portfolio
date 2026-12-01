@@ -1,0 +1,69 @@
+/* ===== Phones and tablets only =====
+   Every rule here starts with html.touch, a class js/device.js sets only on touch devices: a laptop/desktop never sees any of it.
+   The rule of thumb: the phone (held sideways) looks like the laptop, just smaller. Buttons, signs, bars, tickets and the menu keep
+   their laptop proportions. Only text that's meant to be read (dialogs, speech, cards, Fine Print, the Experience pages,
+   About Me) grows, to about --read px on screen.
+   js/main.js sets --k = scene px per screen px (about 2.2-2.9 on a phone, 1.4-1.9 on a tablet), so "N px on screen" is
+   N x k scene px. A piece that grows by --b = max(1, k x read / its smallest font) puts that text at --read px or more. */
+html.touch { --read: 9.5; }
+
+/* ---------- tapping: small buttons look as on a laptop, but take a 44 x 44 px tap (an invisible area, centred) ---------- */
+html.touch :is(.subpage-back, .menu-link, .tk-btn, .tkt-btn, .xm-arrow, .xm-btn) { position: relative; }
+html.touch :is(.burger, .menu-close, .menu-link, .subpage-back, .modal-close, .pixel-x, .qh-x, .about-back, .ab-btn, .tk-btn, .tkt-btn, .cafe-opt,
+  .doorbtn, .xm-close, .xm-arrow, .xm-btn)::before {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: max(100%, calc(44px * var(--k, 1))); height: max(100%, calc(44px * var(--k, 1)));
+}
+/* the Experience menu sits outside the scene, in screen px */
+html.touch :is(.xm-close, .xm-prompt)::before { width: max(100%, 44px); height: max(100%, 44px); }
+html.touch :is(.xm-arrow, .xm-btn)::before { width: max(100%, calc(44px * var(--u, 1))); height: max(100%, calc(44px * var(--u, 1))); }
+
+/* ---------- inside the buildings: text to read ---------- */
+/* dialog box (bottom right), speech bubbles (above whoever is talking), the quest hint (top corner) */
+html.touch .cafe-dialog { --b: max(1, calc(var(--k) * var(--read) / 18)); scale: var(--b); transform-origin: 100% 100%; }
+html.touch .cafe-dialog.speech-bubble { --b: max(1, calc(var(--k) * var(--read) / 16)); transform-origin: 50% 100%; }
+html.touch .qhint.compact { transform: none; }
+html.touch .qhint { --b: max(1, calc(var(--k) * var(--read) / 12)); scale: var(--b); transform-origin: 100% 0; }
+html.touch .qhint.left { transform-origin: 0 0; }
+html.touch .qh-main { width: 440px; }
+html.touch .qh-sub { font-size: 12px; line-height: 16px; }
+
+/* ---------- loader ---------- */
+html.touch .ld-bubble { font-size: max(20px, calc(var(--read) * var(--k) * 1px)); line-height: 1.4; }
+html.touch .ld-pct { font-size: max(22px, calc(var(--read) * var(--k) * 1px)); }
+
+/* ---------- Fine Print: the full-screen layout (fp-mobile), its text at about --read px ---------- */
+html.touch .fp-mobile .fp-title { font-size: 64px; line-height: 72px; margin-bottom: 24px; }
+html.touch .fp-mobile .fp-p { font-size: max(16px, calc(var(--read) * var(--k) * 1px)); line-height: 1.8; margin-bottom: 26px; }
+html.touch .fp-mobile .fp-lead { font-size: max(18px, calc(var(--read) * 1.1 * var(--k) * 1px)); margin-bottom: 14px; }
+html.touch .fp-mobile .fp-h { font-size: max(18px, calc(var(--read) * 1.1 * var(--k) * 1px)); line-height: 1.4; margin: 40px 0 16px; text-shadow: 3px 3px 0 #3b2414; }
+html.touch .fp-mobile .fp-date { font-size: max(11px, calc(var(--read) * 0.9 * var(--k) * 1px)); line-height: 1.5; }
+html.touch .fp-scroll { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Contact Me: the picked ticket is shown bigger, as a whole, so nothing inside it moves ---------- */
+html.touch .tkt.sel:not(.away) { transform: scale(max(1.45, calc(var(--k) * var(--read) / 11))); }
+html.touch .cb-back { top: 830px; }   /* clear of the bigger ticket */
+
+/* ---------- Hot Takes: the card keeps its layout; only its small labels grow (in the narrower pixel font, so they still fit) ---------- */
+/* the card art is drawn at 1.2513 of its own px */
+html.touch .tk-tag, html.touch .tk-num, html.touch .tk-rarity { font-family: 'Silkscreen', 'Press Start 2P', monospace; font-weight: 700; letter-spacing: 0; }
+html.touch .tk-tag { font-size: max(9px, calc(var(--read) * var(--k) * 1px / 1.2513)); padding: 4px 6px 3px; }
+html.touch .tk-num { font-size: max(11px, calc(var(--read) * var(--k) * 1px / 1.2513)); top: 18px; }
+html.touch .tk-chillies { top: 50px; }
+html.touch .tk-rarity { font-size: max(12px, calc(var(--read) * var(--k) * 1px / 1.2513)); top: 380px; }
+html.touch .tk-count { font-size: max(14px, calc(var(--read) * var(--k) * 1px)); top: 924px; }
+html.touch .tk-collected { font-size: max(13px, calc(var(--read) * var(--k) * 1px)); }
+
+/* ---------- Experience menu (js/experience-menu.js sets --u = art units per screen px on the menu, --uc for the cover) ---------- */
+html.touch .xm-no { font-size: max(13px, calc(var(--read) * var(--u) * 1px)); }
+html.touch .xm-dates { font-size: max(14px, calc(var(--read) * var(--u) * 1px)); }
+html.touch .xm-about { font-size: max(25px, calc(var(--read) * var(--u) * 1px)); }
+html.touch .xm-role { font-size: max(34px, calc(var(--read) * var(--u) * 1px)); }
+html.touch .xm-ing-label { font-size: max(12px, calc(var(--read) * var(--u) * 1px)); }
+html.touch .xm-count { font-size: max(14px, calc(var(--read) * var(--u) * 1px)); }
+html.touch .xm-end-text { font-size: max(22px, calc(var(--read) * var(--u) * 1px)); }
+
+/* ---------- About Me: on touch it pages through the paragraphs (js: createAboutScreen), so they can be bigger ---------- */
+html.touch .ab-root .ab-p:not(.ab-outro) { font-size: max(17px, calc(var(--read) * var(--k) * 1px)); line-height: 2.25; margin-bottom: 1.6em; }
+html.touch .ab-root .ab-p.ab-gone { display: none; }
+html.touch .ab-cue { font-size: max(14px, calc(var(--read) * 0.9 * var(--k) * 1px)); }

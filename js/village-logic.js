@@ -463,6 +463,9 @@ const LOADER_LINES = {
 };
 const LOADER_READY = "Ready. Let's go!";
 
+// Phones and tablets (js/device.js): touch wording, bigger text and buttons. Always false on a laptop/desktop.
+var TOUCH_UI = !!(typeof window !== "undefined" && window.DEVICE && window.DEVICE.touch);
+
 // Test keys, off on the live site. true: G opens the collision overlay in a scene, P copies the map, U (in the dojo)
 // unlocks Whiskey.
 const DEBUG_KEYS = false;
@@ -782,7 +785,7 @@ function spriteRender(comp) {
   if (!hosts.length) return;
   var img = spriteImg();
   if (!img || !img.complete || !img.naturalWidth) return;
-  var art = document.querySelector(".game-root"), dpr = window.devicePixelRatio || 1;
+  var art = document.querySelector(".game-root"), dpr = window.DEVICE ? DEVICE.dpr() : (window.devicePixelRatio || 1);   // phones: at most 2x
   var ar = art ? art.getBoundingClientRect() : null;
   var eff = ar && ar.width > 0 ? ar.width / 1920 * dpr : dpr;              // device pixels per artboard pixel
   SPRITE_LIVE.eff = eff;
@@ -1141,16 +1144,37 @@ function createAboutScreen(root) {
     });
   }
 
-  // ---------- the two steps ----------
+  // ---------- the two steps (phones and tablets: the paragraphs come four at a time, bigger, then the outro) ----------
   var step = 0, lockUntil = 0;
+  var pages = win.DEVICE && win.DEVICE.touch ? [[0, 1, 2, 3], [4, 5, 6, 7]] : null, last = pages ? pages.length + 1 : 2;
+  function showPage(n) {                                // touch: page n's paragraphs decode, the others are taken out of the layout
+    paras.forEach(function (P, i) {
+      var on = pages[n].indexOf(i) >= 0;
+      P.el.classList.toggle("ab-gone", !on);
+      if (!on) { P.dir = 0; P.wait = 0; P.tt = 0; P.hlDone = false; renderText(P); }
+    });
+    pages[n].forEach(function (i, k) { playText(paras[i], 1, k * 60); });
+  }
   function go(dir) {
     var now = performance.now();
     if (now < lockUntil) return;
-    var to = clamp(step + dir, 0, 2);
+    var to = clamp(step + dir, 0, last);
     if (to === step) return;
     lockUntil = now + AB_LOCK;
     var from = step; step = to;
-    if (from === 0 && to === 1) {                       // all eight paragraphs decode, rippling ~60ms apart
+    if (pages && to !== last && from !== last && !(from === 1 && to === 0)) {   // touch: page to page
+      showPage(to - 1);
+      if (from === 0) later(function () { fire(rndi(40, 70), rndi(3, 5)); }, 80);
+    } else if (pages && from === 1 && to === 0) {
+      paras.forEach(function (P, i) { playText(P, -1, (paras.length - 1 - i) * 40); });
+    } else if (pages && to === last) {
+      burst = null; disDir = 1; root.classList.add("s2");
+      playText(outro, 1, 350);
+      later(function () { if (step === last) btns.classList.add("on"); }, 800);
+    } else if (pages && from === last) {
+      disDir = -1; root.classList.remove("s2"); btns.classList.remove("on");
+      playText(outro, -1, 0);
+    } else if (from === 0 && to === 1) {                       // all eight paragraphs decode, rippling ~60ms apart
       paras.forEach(function (P, i) { playText(P, 1, i * 60); });
       later(function () { fire(rndi(40, 70), rndi(3, 5)); }, 80);
     } else if (from === 1 && to === 0) {
@@ -1163,8 +1187,9 @@ function createAboutScreen(root) {
       disDir = -1; root.classList.remove("s2"); btns.classList.remove("on");
       playText(outro, -1, 0);
     }
-    cue.classList.toggle("off", step === 2);
+    cue.classList.toggle("off", step === last);
   }
+
 
   // ---------- input: wheel / swipe / keys, one deliberate gesture = one step ----------
   // One deliberate gesture = one step, wherever the cursor is. A gesture is "new" after a short pause,
@@ -1555,7 +1580,7 @@ function djIsMobile(win) {
   win = win || window;
   var mm = function (q) { try { return !!(win.matchMedia && win.matchMedia(q).matches); } catch (e) { return false; } };
   var touchPoints = (win.navigator && win.navigator.maxTouchPoints) || 0;
-  return mm("(pointer: coarse)") || (touchPoints > 0 && !mm("(any-pointer: fine)"));
+  return mm("(pointer: coarse)") || (touchPoints > 0 && !mm("(any-pointer: fine)")) || !!(win.DEVICE && win.DEVICE.touch);
 }
 
 // ---------- Tilt to walk (mobile): the phone's motion sensor, shared by every fight of the visit ----------
@@ -2103,7 +2128,7 @@ function createDojoFight(h) {
     var t = win.performance.now();
     if (t - lastMeasure > 250 || !vctx) {
       lastMeasure = t;
-      var r = cv.getBoundingClientRect(), e = Math.max(0.2, Math.min(4, (r.width > 0 ? r.width / (cv.offsetWidth || 1920) : 1) * (win.devicePixelRatio || 1)));
+      var r = cv.getBoundingClientRect(), e = Math.max(0.2, Math.min(4, (r.width > 0 ? r.width / (cv.offsetWidth || 1920) : 1) * (win.DEVICE ? win.DEVICE.dpr() : (win.devicePixelRatio || 1))));
       if (Math.abs(e - eff) > 0.0005 || !vctx) {
         eff = e; cv.width = Math.round(1920 * eff); cv.height = Math.round(1080 * eff);
         vctx = cv.getContext("2d");
@@ -2340,6 +2365,14 @@ function createDojoFight(h) {
   }
   function onBlur() { setPause(true); }                    // the tab or window loses focus: pause
   function onVis() { if (doc.hidden) onBlur(); }
+  // Phones and tablets: turned to portrait mid-fight, the fight pauses; turned back, it carries on by itself
+  // (only if the turn is what paused it; a fight paused from the menu stays paused).
+  var turnPaused = false;
+  function onTurn(D) {
+    if (D.nudge) { if (!paused && !ov) { setPause(true); turnPaused = paused; } }
+    else if (turnPaused) { turnPaused = false; if (paused && ov && ov.kind === "pause") setPause(false); }
+  }
+  if (win.DEVICE && win.DEVICE.touch) win.DEVICE.onChange(onTurn);
   cv.addEventListener("pointerdown", onPointer);
   win.addEventListener("blur", onBlur);
   doc.addEventListener("visibilitychange", onVis);
@@ -2434,6 +2467,7 @@ function createDojoFight(h) {
       cv.removeEventListener("pointerdown", onPointer);
       win.removeEventListener("blur", onBlur);
       doc.removeEventListener("visibilitychange", onVis);
+      if (win.DEVICE && win.DEVICE.offChange) win.DEVICE.offChange(onTurn);
     }
   };
 }
@@ -2482,7 +2516,7 @@ function createDojoGame(root, api) {
   // device pixels per artboard pixel: artboard scaling on the page x devicePixelRatio
   function measure() {
     var r = cv.getBoundingClientRect(), w = cv.offsetWidth || 1920;
-    var e = (r.width > 0 ? r.width / w : 1) * (win.devicePixelRatio || 1);
+    var e = (r.width > 0 ? r.width / w : 1) * (win.DEVICE ? win.DEVICE.dpr() : (win.devicePixelRatio || 1));
     return Math.max(0.2, Math.min(4, e));
   }
   function resize() {
@@ -3045,7 +3079,7 @@ class Village extends GameLogic {
       moveHintFade: false
     };
     try { if (window.localStorage.getItem("shrihaan-village-moved")) this.state.moveHint = false; } catch (e) {}
-    try { this.state.touch = ("ontouchstart" in window) || (window.navigator && window.navigator.maxTouchPoints > 0); } catch (e) {}
+    try { this.state.touch = ("ontouchstart" in window) || (window.navigator && window.navigator.maxTouchPoints > 0) || !!(window.DEVICE && DEVICE.touch); } catch (e) {}
     // free-roam state for the village: collision grid, position, facing, held keys, click-walk path
     this._roam = { g: makeRoamGrid(VILLAGE_MAP, VILLAGE_TILE), pos: { x: sx(start.x), y: sy(start.y) }, dir: "down", speed: this.speed, keys: {}, input: null, path: null, tgt: null };
     this._roam.pos = this._roam.g.snap(this._roam.pos);   // start in the middle of a tile
@@ -4569,7 +4603,7 @@ drawDebug(tries) {
     var htOn = this.htOn();
     var tkOn = this.tkOn();
     var ldDog = spriteFrame(ATLAS_V, "dog", "right", Math.floor(this.state.ldTick * 33 / FRAME_MS), true);
-    var stacked = typeof window !== "undefined" && window.innerWidth && window.innerWidth < 768;
+    var stacked = typeof window !== "undefined" && window.innerWidth && window.innerWidth < 768 && !TOUCH_UI;   // phones are landscape: tickets in a row
     var sel = this.state.tkSel;
     var me = this;
     var tickets = TICKETS.map(function (t, i) {
@@ -4711,7 +4745,7 @@ drawDebug(tries) {
       hasPageBg: !!DOORS[this.state.current].bg,
       pageBgAlt: DOORS[this.state.current].bgAlt || "",
       noticeModalOpen: this.state.modalOpen && !!DOORS[this.state.current].notice,
-      noticeCls: stacked ? "fp-mobile" : "",
+      noticeCls: stacked || TOUCH_UI ? "fp-mobile" : "",   // phones and tablets: the full-screen, large-text Fine Print
       noticeBackdrop: function (e) { if (e && e.target === e.currentTarget) self.closeModal(); },   // a click outside the pop-up closes it
       cafeOn: cafeOn,
       aboutOn: aboutOn,
@@ -4746,6 +4780,10 @@ drawDebug(tries) {
       inMarkOn: cafeOn && ph === "roam" && !!this.state.mark,
       inDbgOn: this.state.dbg && cafeOn && (ph === "roam" || ph === "walk"),
       joyOn: this.state.touch && !this.state.ldOn && !this.state.menuOpen && !this.state.fade && (roamOn || (cafeOn && ph === "roam")),
+      hudText: TOUCH_UI ? "Tap a building to visit" : "Click a building to visit",
+      abCueText: TOUCH_UI ? "SWIPE UP " : "SCROLL ",
+      abCueArrow: TOUCH_UI ? "\u25B2" : "\u25BC",
+      moveHintText: TOUCH_UI ? "Tap or use the stick to move" : "WASD / arrows or click to move",
       joyX: this.state.joyX,
       joyY: this.state.joyY,
       dojoGameOpen: dojo && ph === "menu",

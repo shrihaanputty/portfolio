@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Shrihaan's Village</title>
 <meta name="description" content="Shrihaan Putty's portfolio: a pixel-art village to walk around. Visit the houses for experience, projects, hot takes, the dojo and contact details.">
 <meta name="theme-color" content="#120d09">
@@ -11,8 +11,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./css/site.css">
 <link rel="stylesheet" href="./css/village.css">
+<link rel="stylesheet" href="./css/touch.css">
+<script src="./js/device.js"></script>
 </head>
 <body>
+<div id="rotate-nudge" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+  <div class="rn-art" aria-hidden="true">
+    <div class="rn-phone"><div class="rn-screen"></div></div>
+    <svg class="rn-arrow" viewBox="0 0 13 12" shape-rendering="crispEdges">
+      <path d="M3 1h4v1H3zM7 2h1v1H7zM8 3h1v1H8zM9 4h1v3H9zM6 7h7v1H6zM7 8h5v1H7zM8 9h3v1H8zM9 10h1v1H9z"/>
+    </svg>
+  </div>
+  <p id="rotate-title" class="rn-title">Turn your phone sideways to explore the village</p>
+  <p class="rn-sub">Best played in landscape.</p>
+  <button id="rotate-full" class="rn-btn" type="button" hidden>PLAY FULLSCREEN</button>
+</div>
 <main id="stage">
   <div id="game"></div>
 </main>
