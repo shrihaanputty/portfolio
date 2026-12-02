@@ -78,7 +78,7 @@ var XM = {
 };
 var XM_NUMBERS = /(\b\d+\/\d+\b|₹\s?\d[\d,.]*(?:\s?(?:lakh|crore))?|\$\d[\d,.]*\+?|\b\d+(?:\.\d+)?[xX]\b|\b\d+(?:\.\d+)?K\b\+?)/g;
 
-// Builds the menu on top of the page (it covers the whole window, so on a phone it can use all of it).
+// Builds the menu on top of the page, sized to fit inside the café scene (on black, once the spiral has closed).
 // opts: { mobile: true for touch devices, onClose: called once the menu should go away }
 // Returns { key(e), destroy() }.
 function createExperienceMenu(opts) {
@@ -122,25 +122,28 @@ function createExperienceMenu(opts) {
 
   // ---------- layout ----------
   function measure() {
-    var vw = win.innerWidth, vh = win.innerHeight;
+    // it fits inside the game's scene (the café), never past it into the black bars around it
+    var sc = doc.querySelector(".game-root"), R = sc ? sc.getBoundingClientRect() : null;
+    if (!R || R.width < 50 || R.height < 50) R = { left: 0, top: 0, width: win.innerWidth, height: win.innerHeight };
+    var vw = R.width, vh = R.height, ox = R.left, oy = R.top;
     var m = Math.max(10, Math.round(Math.min(vw, vh) * 0.03));
     var promptH = Math.max(30, Math.round(vh * 0.065));
     var aw = vw - 2 * m, ah = vh - 2 * m - promptH;
     var fit = Math.min(aw / XM.w, ah / XM.h);
-    var o = { vw: vw, vh: vh, m: m, promptH: promptH, Sc: fit };
-    if (fit >= 0.55 || (touch && vw > vh)) {          // a phone held sideways keeps the laptop shape too
+    var o = { vw: vw, vh: vh, ox: ox, oy: oy, m: m, promptH: promptH, Sc: fit };
+    if (fit >= 0.55 || (touch && win.innerWidth > win.innerHeight)) {          // a phone held sideways keeps the laptop shape too
       // big enough: the page keeps the art's exact shape and size, the cover sits right on top of it
       o.compact = false; o.S = fit; o.F = 1; o.W = XM.w; o.H = XM.h;
       o.bw = XM.w * fit; o.bh = XM.h * fit;
-      o.bx = Math.round((vw - o.bw) / 2); o.by = Math.round(m + (ah - o.bh) / 2);
+      o.bx = Math.round(ox + (vw - o.bw) / 2); o.by = Math.round(oy + m + (ah - o.bh) / 2);
       o.cx = o.bx; o.cy = o.by;
     } else {
-      // small screens: the page fills the screen (its frame drawn smaller) so the text stays readable
+      // small scenes: the page fills the scene (its frame drawn smaller) so the text stays readable
       o.compact = true; o.F = 0.6;
       o.S = Math.min(0.6, aw / 560, Math.max(0.5, (vh - 2 * m) / 740));
       o.bw = aw; o.bh = vh - 2 * m; o.W = o.bw / o.S; o.H = o.bh / o.S;
-      o.bx = m; o.by = m;
-      o.cx = Math.round((vw - XM.w * fit) / 2); o.cy = Math.round(m + (ah - XM.h * fit) / 2);
+      o.bx = Math.round(ox + m); o.by = Math.round(oy + m);
+      o.cx = Math.round(ox + (vw - XM.w * fit) / 2); o.cy = Math.round(oy + m + (ah - XM.h * fit) / 2);
     }
     o.stacked = o.W < 900;       // too narrow for logo + text side by side: the logo goes on top
     return o;
@@ -166,8 +169,8 @@ function createExperienceMenu(opts) {
     var x = L.bx + (L.W - 6 * L.F) * L.S - size / 2, y = L.by + 22 * L.F * L.S - size / 2;
     closeBtn.style.width = closeBtn.style.height = size + "px";
     closeBtn.style.fontSize = Math.round(size * 0.34) + "px";
-    closeBtn.style.left = Math.round(Math.max(4, Math.min(L.vw - size - 4, x))) + "px";
-    closeBtn.style.top = Math.round(Math.max(4, y)) + "px";
+    closeBtn.style.left = Math.round(Math.max(L.ox + 4, Math.min(L.ox + L.vw - size - 4, x))) + "px";
+    closeBtn.style.top = Math.round(Math.max(L.oy + 4, y)) + "px";
   }
 
   // ---------- pages ----------

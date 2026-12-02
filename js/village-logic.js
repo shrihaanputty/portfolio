@@ -1425,21 +1425,35 @@ SCENES.BL = {
   bang: { x: 357, y: 620 },   // where the "!" pops: above his head
   npc: { x: 300, y: 680, w: 125, h: 182 },   // clickable area: the clipboard mechanic
   feet: { half: 22, top: 24, bottom: 2 },   // his feet box in this scene
-  kind: "ask",                           // speech bubble with the question, then YES / NO in the bottom-right box
-  prompt: "Want to take a look at what we've been building?",
+  kind: "show",                          // speech bubble, then he lifts his clipboard towards you and the spiral opens it (no YES / NO)
+  prompt: "Here's the update on the cars.",
   label: "Speech",
   speechAt: { x: 357, y: 672 },          // above the mechanic's head
   speechW: 600,
   speechWrap: "normal",
   spriteScale: 1.5,                      // keeps the dog's follow gap in step with the bigger sprites
+  popAt: { x: 357, y: 682 },             // the clipboard icon that pops up when he lifts it: just above his head
+  liftMs: 1000,                          // after he lifts the clipboard, the spiral starts this long later (or on Enter / a tap)
   card: "PROJECTS",
-  cardType: "blank",                     // blank screen with only a Back button (to be designed)
+  cardType: "clipboard",                 // the projects clipboard (js/projects-clipboard.js)
   // the two mechanics working on the cars: "!" then a short bubble, no spiral
   side: [
     { zone: { x: 465, y: 660, r: 70 }, bang: { x: 465, y: 440 }, sayAt: { x: 465, y: 500 }, line: "This one's not ready yet. Come back later!", holdMs: 2000 },   // under the teal car on the lift
     { zone: { x: 1482, y: 700, r: 80 }, bang: { x: 1482, y: 430 }, sayAt: { x: 1482, y: 490 }, line: "This one's not ready yet. Come back later!", holdMs: 2000 }   // at the cream car's open bonnet
   ]
 };
+// Phones and tablets: speech bubbles are drawn bigger (css/touch.css), so one near the edge of the room would run off the
+// screen. This slides the bubble back on screen (scene px) and moves its tail the other way, so the tail still points at
+// whoever is talking. { b: bubble shift, t: tail shift in the bubble's own px }. Laptops: no change.
+function bubbleShift(x, w) {
+  if (!TOUCH_UI || typeof window === "undefined" || !window.DEVICE || !DEVICE.stageScale) return { b: 0, t: 0 };
+  var k = 1 / DEVICE.stageScale, read = 9.5, sc = Math.max(1, k * read / 16), half = w * sc / 2, pad = 16, b = 0;
+  if (x - half < pad) b = pad - (x - half);
+  else if (x + half > 1920 - pad) b = 1920 - pad - (x + half);
+  return { b: Math.round(b), t: Math.round(-b / sc) };
+}
+// The clipboard mechanic lifting his clipboard: his clipboard area of the garage art, with the board 2 then 4 art px higher.
+var GARAGE_LIFT = ["./assets/garage-lift-1.png", "./assets/garage-lift-2.png"];
 // ===== SHRIHAAN'S DOJO: fighting game (screens after the spiral) =====
 // Screen order: select -> vs -> fight -> results. "select" and "vs" are built; "fight" is a placeholder.
 var DOJO_SCREENS = ["select", "vs", "fight", "results"];
@@ -3064,6 +3078,8 @@ class Village extends GameLogic {
       npcBang: false,      // the "!" over the NPC (or the register) while he walks up
       qhint: "off",        // quest hint pop-up: off / in / out
       side: null,          // garage: a working mechanic's "!" / bubble { i, say }
+      clipLift: 0,         // garage: the clipboard mechanic lifting his clipboard (0 = resting, 1-2 = lifting / lifted)
+      clipPop: false,      // garage: the clipboard icon above him
       qShake: false,
       touch: false,        // touch device: show the joystick
       joyX: 0,             // joystick knob offset
@@ -3608,6 +3624,7 @@ drawDebug(tries) {
     clearTimeout(this._sideT);
     this.aboutKill();
     this.expKill();
+    this.pcKill();
     this.dojoKill();
     if (this._cafeRaf) cancelAnimationFrame(this._cafeRaf);
     this._cafeRaf = null;
@@ -3757,7 +3774,7 @@ drawDebug(tries) {
       cafePos: pos, cafeFacing: 1, cafeWalking: false, cafeCharDir: "up",
       cafeDogPos: dog, cafeDogDir: "up", cafeDogMoving: false,
       cafePhase: "roam", cafeTyped: 0, cafeSel: 0, fade: false,
-      npcBang: false, dojoText: "", dojoIdx: 0, mark: null, markFade: false
+      npcBang: false, dojoText: "", dojoIdx: 0, mark: null, markFade: false, clipLift: 0, clipPop: false
     });
     this.grabFocus();
     if (this.state.dbg) this.drawDebug(0);
@@ -3932,6 +3949,7 @@ drawDebug(tries) {
     else if (sc.kind === "dojo") this.dojoArrive();
     else if (sc.kind === "gift") this.openGift();
     else if (sc.kind === "ask") this.openAsk();
+    else if (sc.kind === "show") this.openShow();
     else this.openDialog();
   }
 
@@ -3943,7 +3961,7 @@ drawDebug(tries) {
     this._roamAt = Date.now();
     this.dropKeys();
     if (this._in) { this._in.path = null; this._in.ghost = false; }
-    this.setState({ cafePhase: "roam", cafeWalking: false, npcBang: false, cafeTyped: 0, cafeSel: 0, dojoText: "" });
+    this.setState({ cafePhase: "roam", cafeWalking: false, npcBang: false, cafeTyped: 0, cafeSel: 0, dojoText: "", clipLift: 0, clipPop: false });
     this.grabFocus();
     if (this.state.dbg) this.drawDebug(0);
   }
@@ -4018,6 +4036,28 @@ drawDebug(tries) {
     this.startTyping(sc.prompt, function () { this.setState({ cafePhase: "dialog", cafeSel: 0 }); });
   }
 
+  // Garage: "Here's the update on the cars." types out in his bubble, then he lifts his clipboard towards you, a clipboard
+  // icon pops above him, and about a second later (or on Enter / a tap) the spiral opens the clipboard.
+  openShow() {
+    var sc = SCENES[this.state.current];
+    this.setState({ cafePhase: "speech", cafeTyped: 0 });
+    this.startTyping(sc.prompt, function () {
+      this.cafeLater(function () { if (this.state.cafePhase === "speech") this.showLift(); }, 700);
+    });
+  }
+
+  showLift() {
+    var sc = SCENES[this.state.current];
+    this.cafeClearTimers();
+    this.setState({ cafePhase: "show", clipLift: 1 });
+    this.cafeLater(function () { this.setState({ clipLift: 2, clipPop: true }); }, 90);
+    this.cafeLater(function () { if (this.state.cafePhase === "show") this.goSpiral(); }, sc.liftMs || 1000);
+  }
+
+  skipShow() {
+    if (this.state.cafePhase === "show") this.goSpiral();
+  }
+
   openGift() {
     this.setState({ cafePhase: "gift", cafeTyped: 0 });
     this.startTyping(SCENES[this.state.current].prompt);
@@ -4039,6 +4079,7 @@ drawDebug(tries) {
     if (this.state.cafePhase !== "speech") return;
     if (SCENES[this.state.current] && SCENES[this.state.current].kind === "dojo") { this.dojoAdvance(); return; }
     if (SCENES[this.state.current] && SCENES[this.state.current].kind === "ask") { if (this._typeTimer) this.finishTyping(); return; }
+    if (SCENES[this.state.current] && SCENES[this.state.current].kind === "show") { if (this._typeTimer) this.finishTyping(); else this.showLift(); return; }
     if (this._typeTimer) { this.finishTyping(); return; }
     this.goSpiral();
   }
@@ -4052,6 +4093,7 @@ drawDebug(tries) {
       if (SCENES[this.state.current] && SCENES[this.state.current].cardType === "about") this.aboutBoot(0);
       if (SCENES[this.state.current] && SCENES[this.state.current].cardType === "dojo") this.dojoBoot(0);
       if (SCENES[this.state.current] && SCENES[this.state.current].cardType === "menu") this.expBoot();
+      if (SCENES[this.state.current] && SCENES[this.state.current].cardType === "clipboard") this.pcBoot();
     }, SPIRAL_MS + 80);
   }
 
@@ -4155,7 +4197,7 @@ drawDebug(tries) {
     if (this._djCtl) { try { this._djCtl.destroy(); } catch (e) {} this._djCtl = null; }
   }
 
-  // The Experience menu (js/experience-menu.js): drawn over the whole window; closing it reverses the spiral.
+  // The Experience menu (js/experience-menu.js): drawn on the black spiral, inside the café scene; closing it reverses the spiral.
   expBoot() {
     this.expKill();
     var sc = SCENES[this.state.current];
@@ -4168,6 +4210,22 @@ drawDebug(tries) {
 
   expKill() {
     if (this._xm) { try { this._xm.destroy(); } catch (e) {} this._xm = null; }
+  }
+
+  // The projects clipboard (js/projects-clipboard.js): drawn on the black spiral, inside the garage scene; closing it reverses the spiral.
+  pcBoot() {
+    this.pcKill();
+    var sc = SCENES[this.state.current];
+    if (!(this.state.modalOpen && sc && sc.cardType === "clipboard" && this.state.cafePhase === "menu")) return;
+    if (typeof document === "undefined" || typeof createProjectsClipboard !== "function") return;
+    var me = this;
+    this.setState({ clipPop: false });
+    try { this._pc = createProjectsClipboard({ mobile: djIsMobile(window), onClose: function () { me.menuBack(); } }); }
+    catch (e) { this._pc = null; this.menuBack(); }
+  }
+
+  pcKill() {
+    if (this._pc) { try { this._pc.destroy(); } catch (e) {} this._pc = null; }
   }
 
 
@@ -4187,6 +4245,7 @@ drawDebug(tries) {
     this.aboutKill();
     this.dojoKill();
     this.expKill();
+    this.pcKill();
     this.cafeClearTimers();
     this.setState({ gFlash: false, scrShake: false, cRare: false });
     this.setState({ cafePhase: "spiralOut" });
@@ -4231,6 +4290,7 @@ drawDebug(tries) {
     if (id === "BR") list.push(FT.img, DOJO_STAGE_IMG);
     if (id === "TL") list.push("./assets/06ce6a3ecf5e011b3c81eafb67c03cd3.png", XM.cover, XM.page,
       EXPERIENCE_LOGOS.wedogood.src, EXPERIENCE_LOGOS.brownrice.src, EXPERIENCE_LOGOS.pyor.src, EXPERIENCE_LOGOS.boopin.src);
+    if (id === "BL") list.push(PC.board, PC.clip, PC.flipped, PC.fold, GARAGE_LIFT[0], GARAGE_LIFT[1]);
     if (id === "TR") list = list.concat(["./assets/8b7f004a67fd998ce960e97b13df9b42.png", "./assets/0155764becdd4c4c962dc6c2ca96ed0b.png"]);
     if (id === "LX") list = list.concat(Object.keys(HT_IMG).map(function (k) { return HT_IMG[k]; }));
     if (id === "RX") list = list.concat(TICKETS.map(function (t) { return t.img; }), ["./assets/689cd1f8d53967891414e195aaa09270.png"]);
@@ -4549,8 +4609,13 @@ drawDebug(tries) {
       if (k === "Escape") { e.preventDefault(); this.menuBack(); }
     } else if (ph === "menu" && sc.cardType === "dojo") {
       // the fighting game listens for its own keys
+    } else if (ph === "show" && (k === "Enter" || k === " ")) {
+      e.preventDefault();
+      this.skipShow();                                       // garage: straight into the spiral
     } else if (ph === "menu" && sc.cardType === "menu" && this._xm) {
       this._xm.key(e);                                       // the Experience menu: Enter, arrows, Escape
+    } else if (ph === "menu" && sc.cardType === "clipboard" && this._pc) {
+      this._pc.key(e);                                       // the projects clipboard: arrows, Enter, Escape
     } else if (ph === "menu" && (k === "Enter" || k === "Escape" || k === "Backspace")) {
       e.preventDefault();
       this.menuBack();
@@ -4790,8 +4855,16 @@ drawDebug(tries) {
       dialogLabel: scene ? scene.label : "",
       speechOpen: cafeOn && (ph === "speech" || (dojo && (ph === "dialog" || ph === "dojoReply")) || (ask && ph === "dialog")),
       speechX: scene && scene.speechAt ? scene.speechAt.x : 0,
+      speechShift: bubbleShift(scene && scene.speechAt ? scene.speechAt.x : 0, scene && scene.speechW ? scene.speechW : 600),
       speechY: scene && scene.speechAt ? scene.speechAt.y : 0,
       skipSpeech: function () { self.skipSpeech(); },
+      liftOn: cafeOn && this.state.clipLift > 0,                              // garage: the mechanic lifting his clipboard
+      liftSrc: GARAGE_LIFT[this.state.clipLift > 1 ? 1 : 0],
+      clipPopOn: cafeOn && this.state.clipPop && ph === "show",
+      popX: scene && scene.popAt ? scene.popAt.x : 0,
+      popY: scene && scene.popAt ? scene.popAt.y : 0,
+      showCatchOn: cafeOn && ph === "show",
+      skipShow: function () { self.skipShow(); },
       dialogText: prompt.slice(0, this.state.cafeTyped),
       typedDone: this.state.cafeTyped >= prompt.length,
       cardTitle: scene ? scene.card : "",
@@ -4803,8 +4876,7 @@ drawDebug(tries) {
       chooseYes: function () { self.chooseYes(); },
       chooseNo: function () { self.chooseNo(); },
       spiralOn: cafeOn && (ph === "spiralIn" || ph === "spiralOut" || (ph === "menu" && scene.cardType !== "gift" && scene.cardType !== "tickets")),
-      spiralClass: (ph === "spiralIn" ? "spiral-in" : (ph === "spiralOut" ? "spiral-out" : "spiral-on")) +
-        (scene && scene.cardType === "menu" ? " spiral-dim" : ""),   // Experience menu: the café shows through, dimmed
+      spiralClass: ph === "spiralIn" ? "spiral-in" : (ph === "spiralOut" ? "spiral-out" : "spiral-on"),   // solid black, under every card
       tiles: TILES,
       menuCardOpen: cafeOn && ph === "menu" && scene.cardType === "menu",
       blankCardOpen: cafeOn && ph === "menu" && scene.cardType === "blank",
@@ -4814,6 +4886,7 @@ drawDebug(tries) {
       sideBangY: sideNpc ? sideNpc.bang.y : 0,
       sideSayY: sideNpc ? sideNpc.sayAt.y : 0,
       sideText: sideNpc ? sideNpc.line : "",
+      sideShift: bubbleShift(sideNpc ? sideNpc.bang.x : 0, 600),
       aboutCardOpen: cafeOn && ph === "menu" && scene.cardType === "about",
       aboutToExperience: function () { self.aboutToBuilding("TL"); },
       aboutToProjects: function () { self.aboutToBuilding("BL"); },

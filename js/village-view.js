@@ -131,6 +131,9 @@ function renderVillage(v) {
         v.hasPageBg ? [
           h("img", { className: "subpage-bg", src: v.pageBg, alt: v.pageBgAlt })
         ] : null,
+        v.liftOn ? [
+          h("img", { className: "garage-lift", src: v.liftSrc, alt: "", "aria-hidden": "true" })
+        ] : null,
         v.aboutOn ? [
           h("img", { className: "about-npc", src: "./assets/8b7f004a67fd998ce960e97b13df9b42.png", alt: "Pixel art mother with her brown hair in buns, gold earrings, a cream floral kurta and a maroon dupatta, standing beside the dining table" })
         ] : null,
@@ -159,14 +162,28 @@ function renderVillage(v) {
           v.npcBangOn ? [
             h("div", { className: "dojo-bang", style: css(`left: ${v.bangX}px; top: ${v.bangY}px;`), "aria-hidden": "true" }, "!")
           ] : null,
+          v.clipPopOn ? [
+            h("svg", { className: "clip-pop", style: css(`left: ${v.popX}px; top: ${v.popY}px;`), viewBox: "0 0 10 12", shapeRendering: "crispEdges", "aria-hidden": "true" },
+              h("rect", { x: "0", y: "1", width: "10", height: "11", fill: "#1c120c" }),
+              h("rect", { x: "1", y: "2", width: "8", height: "9", fill: "#b5683a" }),
+              h("rect", { x: "2", y: "3", width: "6", height: "7", fill: "#feecd4" }),
+              h("rect", { x: "3", y: "5", width: "4", height: "1", fill: "#8a6e52" }),
+              h("rect", { x: "3", y: "7", width: "3", height: "1", fill: "#8a6e52" }),
+              h("rect", { x: "3", y: "0", width: "4", height: "3", fill: "#1c120c" }),
+              h("rect", { x: "4", y: "1", width: "2", height: "1", fill: "#a8a29c" })
+            )
+          ] : null,
+          v.showCatchOn ? [
+            h("div", { className: "speech-catch", onClick: v.skipShow })
+          ] : null,
           v.sideBangOn ? [
             h("div", { className: "dojo-bang", style: css(`left: ${v.sideX}px; top: ${v.sideBangY}px;`), "aria-hidden": "true" }, "!")
           ] : null,
           v.sideSayOn ? [
             h("div", { className: "speech-anchor", style: css(`left: ${v.sideX}px; top: ${v.sideSayY}px; pointer-events: none;`) },
-              h("div", { className: "cafe-dialog speech-bubble", role: "status", "aria-live": "polite", style: { "width": "600px", "whiteSpace": "normal", "cursor": "default" } },
+              h("div", { className: "cafe-dialog speech-bubble", role: "status", "aria-live": "polite", style: { "width": "600px", "whiteSpace": "normal", "cursor": "default", "translate": v.sideShift.b + "px 0" } },
                 h("div", { className: "cafe-text" }, v.sideText),
-                h("span", { className: "speech-tail" })
+                h("span", { className: "speech-tail", style: { "translate": v.sideShift.t + "px 0" } })
               )
             )
           ] : null,
@@ -248,9 +265,9 @@ function renderVillage(v) {
           v.speechOpen ? [
             h("div", { className: "speech-catch", onClick: v.skipSpeech }),
             h("div", { className: "speech-anchor", style: css(`left: ${v.speechX}px; top: ${v.speechY}px;`) },
-              h("div", { className: "cafe-dialog speech-bubble", role: "dialog", "aria-label": "Speech", onClick: v.skipSpeech, style: css(`width: ${v.speechW}px; white-space: ${v.speechWrap};`) },
+              h("div", { className: "cafe-dialog speech-bubble", role: "dialog", "aria-label": "Speech", onClick: v.skipSpeech, style: css(`width: ${v.speechW}px; white-space: ${v.speechWrap}; translate: ${v.speechShift.b}px 0;`) },
                 h("div", { className: "cafe-text", "aria-live": "polite" }, v.dialogText),
-                h("span", { className: "speech-tail" })
+                h("span", { className: "speech-tail", style: css(`translate: ${v.speechShift.t}px 0;`) })
               )
             )
           ] : null,

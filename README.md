@@ -27,9 +27,14 @@ Upload the whole folder to any static host (Netlify, Vercel, GitHub Pages, Cloud
 | `js/village-logic.js` | Maps, collision grids, sprites, scenes, dialogue, hot takes, the dojo game, and the `Village` class (state + handlers) |
 | `js/village-view.js` | `renderVillage(v)`: the markup drawn from `Village.renderVals()` |
 | `js/experience-menu.js` | The Experience menu (café → "Yes"). Its dishes are the `EXPERIENCE_MENU` array at the top: edit roles, dates and the ingredient bullets there |
+| `js/projects-clipboard.js` | The Projects clipboard (garage → the mechanic with the clipboard). Its sheets are the `PROJECTS` array at the top: add an entry to add a project; the arrows follow on their own |
 | `js/game-host.js` | `GameLogic` (state is applied immediately) and `GameHost` (the React component that runs it) |
 | `js/main.js` | Mounts the game and handles window scaling |
 | `assets/` | Art, sprite sheets and the resume PDF |
+
+## Projects
+
+Fill in `PROJECTS` at the top of `js/projects-clipboard.js`: `title`, `tagline` (short), `problem` and `fix` (a couple of sentences each; numbers come out in red, words in CAPITALS in bold), `hook` (the button at the bottom), and `link`. Until `link` is a real `https://` address the button reads "Click here to read" and does nothing; with the link in, it shows the `hook`, pulses, and opens the link in a new tab. An entry written as `{ job: "02", empty: true }` is a blank sheet with a pencil note: "The next project is still undergoing an overhaul. It'll be ready soon."
 
 ## Contact details
 

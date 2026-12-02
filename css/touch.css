@@ -16,6 +16,7 @@ html.touch :is(.burger, .menu-close, .menu-link, .subpage-back, .modal-close, .p
 }
 /* the Experience menu sits outside the scene, in screen px */
 html.touch :is(.xm-close, .xm-prompt)::before { width: max(100%, 44px); height: max(100%, 44px); }
+html.touch .pc-btn { position: absolute; }   /* the clipboard's button stays pinned to the bottom of the sheet */
 html.touch :is(.xm-arrow, .xm-btn)::before { width: max(100%, calc(44px * var(--u, 1))); height: max(100%, calc(44px * var(--u, 1))); }
 
 /* ---------- inside the buildings: text to read ---------- */
