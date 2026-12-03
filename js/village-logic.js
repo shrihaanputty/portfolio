@@ -1,6 +1,16 @@
 // Village Map — the game: maps, sprites, scenes, the dojo game and the Village component's state and handlers.
 // js/game-host.js runs it; the view it draws each frame is renderVillage() in js/village-view.js.
 
+// ===== ANALYTICS: GoatCounter events (the script in index.html loads async and may be blocked: then this does nothing) =====
+function trackEvent(name) {
+  try {
+    if (window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({ path: name, title: name, event: true });
+    }
+  } catch (e) {}
+}
+var ENTER_EVENTS = { TL: "enter-experience", TR: "enter-about-me", LX: "enter-hot-takes", BL: "enter-projects", RX: "enter-contact-me", BR: "enter-dojo" };
+
 // ===== VILLAGE: collision map =====
 // One character per 24 x 24 px tile of the village (8 x 8 px of the art; 80 across, 45 down): "." = walkable, "#" = blocked.
 // Blocked = tree trunks and the lower half of every canopy, each building's footprint (walls, base and the bottom 40% of its roof),
@@ -438,19 +448,27 @@ const DOJO_TUNE = {
 const HOT_TAKES = [
   { id: 1,  category: "ADS",       spice: 2, face: "smug",    text: "TV advertisements peaked in the 2000s." },
   { id: 2,  category: "BRANDING",  spice: 4, face: "serious", text: "Every brand rebrand since 2015 made the logo worse." },
-  { id: 3,  category: "NOSTALGIA", spice: 4, face: "serious", text: "The lack of Cartoon Network and Pogo is ruining the newer generations." },
-  { id: 4,  category: "LIFE",      spice: 3, face: "shrug",   text: "The last time you were truly not stressed was your school summer vacations." },
+  { id: 3,  category: "NOSTALGIA", spice: 3, face: "serious", text: "The lack of Cartoon Network and Pogo is ruining the newer generations." },
+  { id: 4,  category: "LIFE",      spice: 2, face: "shrug",   text: "The last time you were truly not stressed was your school summer vacations." },
   { id: 5,  category: "DRINKS",    spice: 4, face: "smug",    text: "Coke Zero is the superior Coke." },
-  { id: 6,  category: "DRINKS",    spice: 5, face: "shocked", text: "Watered-down soda in movie theatres is underrated." },
-  { id: 7,  category: "FOOD",      spice: 2, face: "smug",    text: "Making good Maggi is a skill most people don't have." },
-  { id: 8,  category: "LIFESTYLE", spice: 2, face: "smug",    text: "Board games night beats clubbing." },
-  { id: 9,  category: "LIFESTYLE", spice: 3, face: "shrug",   text: "Making your bed is pointless, unless you have guests." },
-  { id: 10, category: "TECH",      spice: 5, face: "shocked", text: "Voice notes should be illegal." },
-  { id: 11, category: "LANGUAGE",  spice: 3, face: "smug",    text: "Hinglish is more expressive than English or Hindi alone." },
-  { id: 12, category: "TRAVEL",    spice: 4, face: "serious", text: "Goa is better than Pondicherry in every aspect." },
-  { id: 13, category: "BANGALORE", spice: 3, face: "shrug",   text: "Bangalore's metro will be finished right when we stop commuting." },
-  { id: 14, category: "SPORTS",    spice: 5, face: "shocked", text: "Pickleball is a useless sport." },
-  { id: 15, category: "BOOKS",     spice: 4, face: "serious", text: "Most self-help books are one blog post stretched to 300 pages." }
+  { id: 6,  category: "DRINKS",    spice: 4, face: "smug",    text: "Watered-down soda in movie theatres is underrated." },
+  { id: 7,  category: "FOOD",      spice: 5, face: "shocked", text: "Making good Maggi is a skill most people don't have." },
+  { id: 8,  category: "FOOD",      spice: 3, face: "smug",    text: "Cheese and truffle make most foods better." },
+  { id: 9,  category: "FOOD",      spice: 3, face: "smug",    text: "Chupa Chups is the best sour candy in India." },
+  { id: 10, category: "LIFESTYLE", spice: 3, face: "smug",    text: "Board games night beats clubbing." },
+  { id: 11, category: "LIFESTYLE", spice: 4, face: "shrug",   text: "Making your bed is pointless, unless you have guests." },
+  { id: 12, category: "TECH",      spice: 2, face: "serious", text: "Voice notes should be illegal." },
+  { id: 13, category: "PEOPLE",    spice: 4, face: "serious", text: "People should just stay silent instead of forcing small talk." },
+  { id: 14, category: "LANGUAGE",  spice: 2, face: "smug",    text: "Hinglish is more expressive than English or Hindi alone." },
+  { id: 15, category: "TECH",      spice: 5, face: "shocked", text: "People who prefer wired earphones are just performative." },
+  { id: 16, category: "FASHION",   spice: 4, face: "smug",    text: "Crocs are amazing and the hate is completely unnecessary." },
+  { id: 17, category: "PEOPLE",    spice: 3, face: "shrug",   text: "If you don't know what to get someone, it should be acceptable to just give cash." },
+  { id: 18, category: "LIFE",      spice: 2, face: "shrug",   text: "Sunday evening is worse than Monday morning." },
+  { id: 19, category: "LIFE",      spice: 3, face: "smug",    text: "Winter is the best season, and it's not close." },
+  { id: 20, category: "TRAVEL",    spice: 2, face: "serious", text: "Goa is better than Pondicherry in every aspect." },
+  { id: 21, category: "BANGALORE", spice: 2, face: "shrug",   text: "Bangalore's metro will be finished right when we stop commuting." },
+  { id: 22, category: "SPORTS",    spice: 5, face: "shocked", text: "Pickleball is a useless sport." },
+  { id: 23, category: "BOOKS",     spice: 2, face: "serious", text: "Most self-help books are one blog post stretched to 300 pages." }
 ];
 const FINAL_TAKE = { final: true, face: "smug", text: "" };   // the last card of a pack: the DISAGREE score (see SCORE_LINES)
 
@@ -508,33 +526,64 @@ var HT_IMG = {
   shocked: "./assets/7a7a85597c116fbe5a5272d9bfe97580.png"
 };
 function rarityOf(spice) { return spice >= 5 ? "scorching" : (spice >= 3 ? "spicy" : "mild"); }
-function shuffle(arr) {
+// A fair random whole number from 0 to n-1 (crypto when the browser has it).
+function randInt(n) {
+  try {
+    var c = window.crypto, buf = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n;
+    if (c && c.getRandomValues) { do { c.getRandomValues(buf); } while (buf[0] >= lim); return buf[0] % n; }
+  } catch (e) {}
+  return Math.floor(Math.random() * n);
+}
+function shuffle(arr) {   // Fisher-Yates
   var a = arr.slice();
-  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  for (var i = a.length - 1; i > 0; i--) { var j = randInt(i + 1); var t = a[i]; a[i] = a[j]; a[j] = t; }
   return a;
 }
-// One pack: slots 1-4 from Mild + Spicy, slot 5 is the rare slot (40% Scorching, else Spicy).
-// Takes not yet seen this session are preferred; once all 15 have been seen, that resets.
-function drawPack(seen) {
-  var unseenLeft = HT_TAKES_IDS().filter(function (id) { return !seen[id]; }).length;
-  var pref = unseenLeft === 0 ? {} : seen;
-  var picked = {};
-  function pick(filter) {
-    var pool = HOT_TAKES.filter(function (t) { return filter(t) && !picked[t.id]; });
-    var fresh = pool.filter(function (t) { return !pref[t.id]; });
-    var from = fresh.length ? fresh : pool;
-    if (!from.length) from = HOT_TAKES.filter(function (t) { return !picked[t.id]; });
-    var t = shuffle(from)[0];
-    picked[t.id] = true;
-    return t;
+// The shuffle-bag: no take comes back until every take has been dealt once this session (bag.cycle = ids dealt
+// this round). A take counts as seen as soon as it's dealt. Slots 1-4: Mild or Spicy. Slot 5, the rare slot: 40%
+// Scorching, else Spicy. If that kind has run out this round, any unseen take. If the round runs out mid-pack, a new
+// round starts and fills the rest, never repeating a take within the pack. The pack is dealt in a shuffled order.
+var HT_BAG_KEY = "shrihaan-hot-takes-v2";   // sessionStorage: { cycle: [ids], collected: [ids], banner: bool }
+function drawPack(bag) {
+  var picked = {}, pack = [];
+  function unseen() { return HOT_TAKES.filter(function (t) { return !bag.cycle[t.id] && !picked[t.id]; }); }
+  function take(prefs) {
+    var pool = unseen();
+    if (!pool.length) { bag.cycle = {}; pool = unseen(); }   // every take dealt: a fresh round
+    for (var k = 0; k < prefs.length; k++) {
+      var from = pool.filter(prefs[k]);
+      if (from.length) {
+        var t = from[randInt(from.length)];
+        picked[t.id] = true; bag.cycle[t.id] = true; bag.collected[t.id] = true;
+        return t;
+      }
+    }
   }
-  var pack = [];
-  for (var i = 0; i < 4; i++) pack.push(pick(function (t) { return t.spice <= 4; }));
-  var rare = Math.random() < 0.4;
-  pack.push(pick(function (t) { return rare ? t.spice === 5 : (t.spice === 3 || t.spice === 4); }));
-  return { pack: pack, resetSeen: unseenLeft === 0 };
+  function mildSpicy(t) { return t.spice <= 4; }
+  function spicy(t) { return t.spice === 3 || t.spice === 4; }
+  function scorching(t) { return t.spice >= 5; }
+  function any() { return true; }
+  for (var i = 0; i < 4; i++) pack.push(take([mildSpicy, any]));
+  pack.push(take(randInt(100) < 40 ? [scorching, spicy, any] : [spicy, any]));
+  return shuffle(pack);
 }
-function HT_TAKES_IDS() { return HOT_TAKES.map(function (t) { return t.id; }); }
+function htBagLoad() {
+  var bag = { cycle: {}, collected: {}, banner: false };
+  try {
+    var raw = JSON.parse(window.sessionStorage.getItem(HT_BAG_KEY) || "null");
+    if (raw) {
+      var ok = {}; HOT_TAKES.forEach(function (t) { ok[t.id] = true; });
+      (raw.cycle || []).forEach(function (id) { if (ok[id]) bag.cycle[id] = true; });
+      (raw.collected || []).forEach(function (id) { if (ok[id]) bag.collected[id] = true; });
+      bag.banner = !!raw.banner;
+    }
+  } catch (e) {}
+  return bag;
+}
+function htBagSave(bag) {
+  var ids = function (o) { return Object.keys(o).map(Number); };
+  try { window.sessionStorage.setItem(HT_BAG_KEY, JSON.stringify({ cycle: ids(bag.cycle), collected: ids(bag.collected), banner: bag.banner })); } catch (e) {}
+}
 function takeFontSize(text) {
   var n = text.length;
   if (n <= 32) return 50;
@@ -2933,6 +2982,7 @@ function createDojoGame(root, api) {
       onRematch: function () { if (!busy) wipeTo("fight"); },
       onDone: function (result) {
         g.result = result;
+        trackEvent(result === "win" ? "dojo-fight-win" : "dojo-fight-lose");
         if (result === "win") { dojoMarkBeaten(opp); g.whiskeyUnlocked = DOJO_SAVE.whiskeyUnlocked; }   // beating Master Shifu unlocks Whiskey
         later(function () { wipeTo("results"); }, 500);
       }
@@ -3072,6 +3122,7 @@ class Village extends GameLogic {
       cLeaving: null,
       scrShake: false,
       collected: 0,
+      shufBanner: false,   // "You've seen them all!" (once a session, before the next pack)
       revealed: {},
       argue: null,         // Contact Me, coming from the last Hot Takes card: { count, takes: [text, ...] } (this visit only)
       rxLine: 0,           // which of the conductor's lines is showing
@@ -3132,8 +3183,7 @@ class Village extends GameLogic {
     this._matOff = false;
     this._npcArmed = true;
     this._roamAt = 0;
-    this._seen = {};       // preference set for drawing (resets after all 15 seen)
-    this._collected = {};  // every take seen this session
+    this._bag = htBagLoad();   // the shuffle-bag: takes dealt this round + every take seen this session (sessionStorage)
     this._visitSeen = {};  // every take flipped during this visit to Hot Takes (for the DISAGREE score)
     this._argueNote = null; // the one-time note for Contact Me (also in sessionStorage)
     this._htBusy = false;
@@ -3471,6 +3521,7 @@ class Village extends GameLogic {
   }
 
   openResume() {
+    if (!(this.state.modalOpen && this.state.current === "SG")) trackEvent("open-fine-print");
     this.dropKeys(); this._roam.path = null; this._goal = null; this.clearMark();
     this.setState({ current: "SG", modalOpen: true });
   }
@@ -3772,6 +3823,7 @@ drawDebug(tries) {
 
   startCafe() {
     this.stopCafe();
+    if (ENTER_EVENTS[this.state.current]) trackEvent(ENTER_EVENTS[this.state.current]);   // every way into a building ends here, once
     this._dojoVisit = {};     // per visit: the fight's controls screen shows before the first match only
     if (this.state.current === "RX") {
       // the note from the last Hot Takes card counts only when he came straight from it; any other way in, it's dropped
@@ -4248,7 +4300,7 @@ drawDebug(tries) {
     if (!(this.state.modalOpen && sc && sc.cardType === "menu" && this.state.cafePhase === "menu")) return;
     if (typeof document === "undefined" || typeof createExperienceMenu !== "function") return;
     var me = this;
-    try { this._xm = createExperienceMenu({ mobile: djIsMobile(window), onClose: function () { me.menuBack(); } }); }
+    try { this._xm = createExperienceMenu({ mobile: djIsMobile(window), onClose: function () { me.menuBack(); } }); trackEvent("open-experience-menu"); }
     catch (e) { this._xm = null; this.menuBack(); }
   }
 
@@ -4264,7 +4316,7 @@ drawDebug(tries) {
     if (typeof document === "undefined" || typeof createProjectsClipboard !== "function") return;
     var me = this;
     this.setState({ clipPop: false });
-    try { this._pc = createProjectsClipboard({ mobile: djIsMobile(window), onClose: function () { me.menuBack(); } }); }
+    try { this._pc = createProjectsClipboard({ mobile: djIsMobile(window), onClose: function () { me.menuBack(); } }); trackEvent("open-projects-clipboard"); }
     catch (e) { this._pc = null; this.menuBack(); }
   }
 
@@ -4468,6 +4520,7 @@ drawDebug(tries) {
   tkBoard(id) {
     if (!this.tkOn() || this.state.trainOn) return;
     var url = this.tkUrl(id);
+    trackEvent("click-" + id);   // click-linkedin, click-email, click-resume
     if (id === "resume") { this.resumeDownload(); url = null; }   // the resume ticket downloads the PDF, on the click itself
     this.setState({ tkAway: true, trainOn: true, tkBtns: false });
     this.cafeLater(function () {
@@ -4507,22 +4560,29 @@ drawDebug(tries) {
 
   htReset() {
     this._htBusy = false;
+    var seenAll = Object.keys(this._bag.collected).length >= HOT_TAKES.length;
+    var banner = seenAll && !this._bag.banner;
+    if (banner) { this._bag.banner = true; htBagSave(this._bag); }
     this.setState({ gp: "idle", gStage: "", gFlash: false, gPack: [], ci: 0, cDeg: 0, cNoAnim: true,
-      cRare: false, cSlide: "", cLeaving: null, scrShake: false, revealed: {} });
+      cRare: false, cSlide: "", cLeaving: null, scrShake: false, revealed: {}, shufBanner: banner,
+      collected: Object.keys(this._bag.collected).length });
+    if (banner) this.cafeLater(function () { this.setState({ shufBanner: false }); }, 2800);
   }
 
   openGiftBox() {
     if (!this.htOn() || this.state.gp !== "idle") return;
-    var res = drawPack(this._seen);
-    if (res.resetSeen) this._seen = {};
+    trackEvent("open-hot-takes-pack");
+    var pack = drawPack(this._bag);
+    htBagSave(this._bag);
     this._htBusy = true;
-    this.setState({ gp: "opening", gStage: "shake", gPack: res.pack.concat([FINAL_TAKE]) });
+    this.setState({ gp: "opening", gStage: "shake", gPack: pack.concat([FINAL_TAKE]), shufBanner: false });
     this.cafeLater(function () { this.setState({ gStage: "lift" }); }, 900);
     this.cafeLater(function () { this.setState({ gFlash: true }); }, 1400);
     this.cafeLater(function () { this.setState({ gStage: "open" }); }, 1460);      // swap during the flash
     this.cafeLater(function () { this.setState({ gFlash: false, gStage: "fly" }); }, 1580);
     this.cafeLater(function () {
-      this.setState({ gp: "cards", gStage: "", ci: 0, cDeg: 0, cNoAnim: true, cSlide: "", revealed: {} });
+      this.setState({ gp: "cards", gStage: "", ci: 0, cDeg: 0, cNoAnim: true, cSlide: "", revealed: {},
+        collected: Object.keys(this._bag.collected).length });
       this.htReveal(0);
     }, 2560);
   }
@@ -4536,12 +4596,10 @@ drawDebug(tries) {
     var flip = function () {
       me.setState({ cRare: false, cNoAnim: false, cDeg: 180 });
       if (t && !t.final) {
-        me._seen[t.id] = true;
-        me._collected[t.id] = true;
         me._visitSeen[t.id] = true;
       }
       var rev = Object.assign({}, me.state.revealed); rev[i] = true;
-      me.setState({ revealed: rev, collected: Object.keys(me._collected).length });
+      me.setState({ revealed: rev });
       if (scorch) {
         me.setState({ scrShake: true });
         me.cafeLater(function () { this.setState({ scrShake: false }); }, 460);
@@ -4588,6 +4646,7 @@ drawDebug(tries) {
   // The last card's "Go to Contact Me": the only way the note to Contact Me is written.
   goContactFromTakes() {
     if (!this.htOn()) return;
+    trackEvent("hot-takes-to-contact-me");
     var list = this.state.disList;
     var note = { from: "hottakes", count: list.length,
       takes: list.map(function (id) { var t = HOT_TAKES.filter(function (x) { return x.id === id; })[0]; return t ? t.text : ""; }) };
@@ -4789,7 +4848,7 @@ drawDebug(tries) {
         frame: HT_IMG[r],
         meta: !t.final,
         category: t.category || "",
-        num: t.id ? "#" + (t.id < 10 ? "0" : "") + t.id : "",
+        num: t.id ? "#" + String(t.id).padStart(Math.max(2, String(HOT_TAKES.length).length), "0") : "",
         ch1: ch[0], ch2: ch[1], ch3: ch[2], ch4: ch[3], ch5: ch[4],
         rarity: r.toUpperCase(),
         rarityCls: r,
@@ -5017,6 +5076,8 @@ drawDebug(tries) {
       toggleDisagree: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.toggleDisagree(); },
       cardCount: (Math.min(this.state.ci, 4) + 1) + " / 5",
       collectedCount: this.state.collected,
+      collectedTotal: HOT_TAKES.length,
+      shufBanner: !!(htOn && this.state.shufBanner && this.state.gp === "idle"),
       giftOpen: cafeOn && ph === "gift",
       continueGift: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.continueGift(); },
       skipGiftTyping: function () { self.skipGiftTyping(); },

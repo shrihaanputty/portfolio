@@ -420,8 +420,12 @@ function renderVillage(v) {
               h("div", { className: "tk-collected" },
                 "COLLECTED: ",
                 v.collectedCount,
-                " / 15"
+                " / ",
+                v.collectedTotal
               ),
+              v.shufBanner ? [
+                h("div", { className: "ht-shuffle", role: "status" }, "You've seen them all! Shuffling the deck...")
+              ] : null,
               h("button", { className: "pixel-x ht-x", "aria-label": "Close", onClick: v.menuBack }, "X")
             )
           ] : null,

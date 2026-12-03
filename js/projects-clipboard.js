@@ -169,7 +169,10 @@ function createProjectsClipboard(opts) {
     ap.setAttribute("d", "M0 2h6v1H0zM4 0h1v1H4zM5 1h1v1H5zM5 3h1v1H5zM4 4h1v1H4z");
     arrow.appendChild(ap);
     btn.appendChild(arrow);
-    if (live) btn.addEventListener("click", function () { win.open(d.link, "_blank", "noopener"); });
+    if (live) btn.addEventListener("click", function () {
+      if (typeof trackEvent === "function") trackEvent("click-view-full-study");
+      win.open(d.link, "_blank", "noopener");
+    });
     else btn.disabled = true;
   }
 

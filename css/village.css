@@ -622,6 +622,11 @@
   @keyframes gift-twinkle { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1); } }
   .gift-tap { position: absolute; left: 0; right: 0; top: 836px; text-align: center; color: #fbf3dc; font-size: 20px;
     text-shadow: 3px 3px 0 #120d09; letter-spacing: 2px; animation: cafe-blink 1s steps(1) infinite; z-index: 7; pointer-events: none; }
+  /* "You've seen them all! Shuffling the deck..." (once a session, over the gift before the next pack) */
+  .ht-shuffle { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 13; pointer-events: none; white-space: nowrap;
+    padding: 18px 26px 16px; background: #2a1a10; border: 4px solid #ffcf3a; box-shadow: 0 0 0 4px #120d09, 6px 6px 0 4px #120d09;
+    color: #ffcf3a; font-size: 18px; letter-spacing: 1px; text-shadow: 2px 2px 0 #120d09; animation: ht-shuffle 2.8s ease-out both; }
+  @keyframes ht-shuffle { 0% { opacity: 0; margin-top: -24px; } 10% { opacity: 1; margin-top: 0; } 82% { opacity: 1; } 100% { opacity: 0; } }
   .ht-flash { position: absolute; inset: 0; z-index: 20; pointer-events: none;
     background: radial-gradient(circle at 50% 50%, #ffffff 0%, #fff1cf 35%, #ffad42 100%); animation: ht-flash 0.16s linear both; }
   @keyframes ht-flash { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }

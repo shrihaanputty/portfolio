@@ -53,6 +53,7 @@ html.touch .tk-num { font-size: max(11px, calc(var(--read) * var(--k) * 1px / 1.
 html.touch .tk-chillies { top: 50px; }
 html.touch .tk-rarity { font-size: max(12px, calc(var(--read) * var(--k) * 1px / 1.2513)); top: 380px; }
 html.touch .tk-count { font-size: max(14px, calc(var(--read) * var(--k) * 1px)); top: 924px; }
+html.touch .ht-shuffle { font-size: max(18px, calc(var(--read) * var(--k) * 1px)); }
 html.touch .tk-collected { font-size: max(13px, calc(var(--read) * var(--k) * 1px)); }
 
 /* ---------- Experience menu (js/experience-menu.js sets --u = art units per screen px on the menu, --uc for the cover) ---------- */
