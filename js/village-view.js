@@ -339,7 +339,7 @@ function renderVillage(v) {
                 ),
                 (v.cardItems || []).map(function (c, i) {
                   return keyed(h("div", { className: `tk-card ${c.cls}` },
-                    h("div", { className: "tk-scale" },
+                    h("div", { className: `tk-scale${c.thud ? " dshake" : ""}` },
                       h("div", { className: `tk-flip ${c.flipCls}`, style: css(`transform: rotateY(${c.deg}deg);`) },
                         h("div", { className: "tk-face tk-back" },
                           h("img", { className: "ht-px", src: "./assets/414c771471456e41d49f654665784b04.png", alt: "Card back" })
@@ -360,10 +360,21 @@ function renderVillage(v) {
                               h("div", { className: "tk-divider" }),
                               h("div", { className: `tk-rarity ${c.rarityCls}` }, c.rarity)
                             ] : null,
-                            h("div", { className: "tk-quote" }, "“"),
-                            h("div", { className: "tk-text", style: css(`font-size: ${c.fs}px;`) }, c.text)
+                            c.score ? [
+                              h("div", { className: "tk-score" },
+                                h("div", { className: "tk-score-top" }, "YOU DISAGREED WITH"),
+                                h("div", { className: "tk-score-num" }, `${c.score.x} / ${c.score.y}`),
+                                h("div", { className: "tk-score-line" }, c.score.line)
+                              )
+                            ] : [
+                              h("div", { className: "tk-quote" }, "“"),
+                              h("div", { className: "tk-text", style: css(`font-size: ${c.fs}px;`) }, c.text)
+                            ]
                           ),
-                          h("div", { className: "tk-face-img" }, h("img", { className: "ht-px", src: c.face, alt: "" }))
+                          h("div", { className: "tk-face-img" }, h("img", { className: "ht-px", src: c.face, alt: "" })),
+                          c.dis ? [
+                            h("div", { className: `tk-dis-stamp${c.thud ? " thud" : ""}` }, "DISAGREE")
+                          ] : null
                         )
                       )
                     )
@@ -384,6 +395,13 @@ function renderVillage(v) {
                 ] : null,
                 h("div", { className: "tk-nav" },
                   h("button", { className: "tk-btn", onClick: v.cardBack, disabled: v.backDisabled }, "◀ BACK"),
+                  v.disOn ? [
+                    h("button", { className: `tk-btn tk-dis${v.disSet ? " on" : ""}`, onClick: v.toggleDisagree, "aria-pressed": v.disSet ? "true" : "false" },
+                      h("svg", { className: "tk-x-ic", viewBox: "0 0 7 7", shapeRendering: "crispEdges", "aria-hidden": "true" },
+                        h("path", { d: "M0 0h2v1H0zM1 1h2v1H1zM2 2h3v1H2zM3 3h1v1H3zM2 4h3v1H2zM1 5h2v1H1zM0 6h2v1H0zM5 0h2v1H5zM4 1h2v1H4zM4 5h2v1H4zM5 6h2v1H5z" })
+                      ),
+                      v.disSet ? "DISAGREED" : "DISAGREE")
+                  ] : null,
                   v.notFinal ? [
                     h("button", { className: "tk-btn", onClick: v.cardNext }, "NEXT ▶")
                   ] : null,

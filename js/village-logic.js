@@ -452,7 +452,22 @@ const HOT_TAKES = [
   { id: 14, category: "SPORTS",    spice: 5, face: "shocked", text: "Pickleball is a useless sport." },
   { id: 15, category: "BOOKS",     spice: 4, face: "serious", text: "Most self-help books are one blog post stretched to 300 pages." }
 ];
-const FINAL_TAKE = { final: true, face: "smug", text: "Disagree? Come argue with me." };
+const FINAL_TAKE = { final: true, face: "smug", text: "" };   // the last card of a pack: the DISAGREE score (see SCORE_LINES)
+
+// ===== DISAGREE: the score on the last card, and what the conductor at Contact Me says about it =====
+// The line under "YOU DISAGREED WITH X / Y" (by how many takes were disagreed with this visit).
+function scoreLine(n) {
+  if (n <= 0) return "Wow. We're basically the same person.";
+  if (n <= 2) return "Mostly on the same page. Mostly.";
+  if (n <= 4) return "Okay, we have things to discuss.";
+  return "Oh, we definitely need to talk.";
+}
+// The conductor's greeting, only when you come from the last card's "Go to Contact Me" (one line at a time).
+function argueLines(n) {
+  if (!n) return ["Agreed with everything? Say hi anyway."];
+  return ["You seem to have disagreed with " + n + " of my hot takes.", "Reach out on LinkedIn or email, and let's argue it out."];
+}
+var ARGUE_KEY = "shrihaan-hot-takes-note";   // sessionStorage: the one-time note from Hot Takes to Contact Me
 
 // ===== LOADING SCREEN: edit the lines here (one is picked at random per stage) =====
 const LOADER_LINES = {
@@ -3058,7 +3073,10 @@ class Village extends GameLogic {
       scrShake: false,
       collected: 0,
       revealed: {},
-      argueTake: 0,
+      argue: null,         // Contact Me, coming from the last Hot Takes card: { count, takes: [text, ...] } (this visit only)
+      rxLine: 0,           // which of the conductor's lines is showing
+      disList: [],         // Hot Takes: ids of the takes disagreed with this visit, in order
+      dThud: 0,            // the take whose DISAGREE stamp just landed (plays the thud)
       ldOn: true,
       ldOut: false,
       ldShown: 0,
@@ -3116,6 +3134,8 @@ class Village extends GameLogic {
     this._roamAt = 0;
     this._seen = {};       // preference set for drawing (resets after all 15 seen)
     this._collected = {};  // every take seen this session
+    this._visitSeen = {};  // every take flipped during this visit to Hot Takes (for the DISAGREE score)
+    this._argueNote = null; // the one-time note for Contact Me (also in sessionStorage)
     this._htBusy = false;
     this._dogF = makeFollower(this.state.dogPos, this.state.pos, "down");   // the dog's trail starts where he stands
     this._dogF.stayBehind = true;   // village: the dog trails behind on the breadcrumb path
@@ -3753,7 +3773,17 @@ drawDebug(tries) {
   startCafe() {
     this.stopCafe();
     this._dojoVisit = {};     // per visit: the fight's controls screen shows before the first match only
-    if (this._fromTakes) { this._fromTakes = false; } else if (this.state.current === "RX") { this.setState({ argueTake: 0 }); }
+    if (this.state.current === "RX") {
+      // the note from the last Hot Takes card counts only when he came straight from it; any other way in, it's dropped
+      var note = this._fromTakes ? this.argueNoteRead() : null;
+      if (!note) this.argueNoteClear();
+      this.setState({ argue: note, rxLine: 0 });
+    }
+    this._fromTakes = false;
+    if (SCENES[this.state.current] && SCENES[this.state.current].cardType === "gift") {   // a new visit to Hot Takes: a fresh score
+      this._visitSeen = {};
+      this.setState({ disList: [], dThud: 0 });
+    }
     this.setState({ tkSel: null, tkStamp: false, tkBtns: false, tkAway: false, tkShake: false, trainOn: false, tkCopied: false });
     var sc = SCENES[this.state.current];
     if (!sc) return;
@@ -3987,7 +4017,7 @@ drawDebug(tries) {
 
   promptOf(sc) {
     if (sc.kind === "dojo") return this.state.dojoText || "";
-    if (sc === SCENES.RX && this.state.argueTake) return "Heading out to argue about Hot Take #" + this.state.argueTake + "?";
+    if (sc === SCENES.RX && this.state.argue) return argueLines(this.state.argue.count)[this.state.rxLine] || "";
     return sc.prompt;
   }
 
@@ -4023,10 +4053,23 @@ drawDebug(tries) {
 
   openSpeech() {
     var sc = SCENES[this.state.current];
-    this.setState({ cafePhase: "speech", cafeTyped: 0 });
+    this.setState({ cafePhase: "speech", cafeTyped: 0, rxLine: 0 });
+    if (sc === SCENES.RX && this.state.argue) this.argueNoteClear();   // the greeting is showing: the note has been used
+    this.speakLine();
+  }
+
+  // One line of a speech bubble. The last line moves on by itself (as always); an earlier one waits for a click / Enter / tap.
+  speakLine() {
+    var sc = SCENES[this.state.current];
     this.startTyping(this.promptOf(sc), function () {
+      if (this.moreLines()) return;
       this.cafeLater(function () { if (this.state.cafePhase === "speech") this.goSpiral(); }, sc.holdMs);
     });
+  }
+
+  moreLines() {
+    var sc = SCENES[this.state.current];
+    return sc === SCENES.RX && !!this.state.argue && this.state.rxLine < argueLines(this.state.argue.count).length - 1;
   }
 
   // Garage: the question types out in his speech bubble, then YES / NO comes up in the bottom-right box (the bubble stays).
@@ -4081,6 +4124,7 @@ drawDebug(tries) {
     if (SCENES[this.state.current] && SCENES[this.state.current].kind === "ask") { if (this._typeTimer) this.finishTyping(); return; }
     if (SCENES[this.state.current] && SCENES[this.state.current].kind === "show") { if (this._typeTimer) this.finishTyping(); else this.showLift(); return; }
     if (this._typeTimer) { this.finishTyping(); return; }
+    if (this.moreLines()) { this.setState({ rxLine: this.state.rxLine + 1, cafeTyped: 0 }); this.speakLine(); return; }
     this.goSpiral();
   }
 
@@ -4414,8 +4458,10 @@ drawDebug(tries) {
   tkUrl(id) {
     if (id === "linkedin") return CONTACT.LINKEDIN;
     if (id === "resume") return CONTACT.RESUME;
-    var subj = this.state.argueTake ? "?subject=" + encodeURIComponent("I disagree with Hot Take #" + this.state.argueTake) : "";
-    return "mailto:" + CONTACT.EMAIL + subj;
+    var a = this.state.argue;
+    if (!a || !a.count) return "mailto:" + CONTACT.EMAIL;
+    var body = "Hey Shrihaan, I disagree with:\n" + a.takes.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
+    return "mailto:" + CONTACT.EMAIL + "?subject=" + encodeURIComponent("I disagree with your hot takes") + "&body=" + encodeURIComponent(body);
   }
 
   // Board now / Open mail app: ticket slides away, train whooshes past, then the link opens.
@@ -4492,6 +4538,7 @@ drawDebug(tries) {
       if (t && !t.final) {
         me._seen[t.id] = true;
         me._collected[t.id] = true;
+        me._visitSeen[t.id] = true;
       }
       var rev = Object.assign({}, me.state.revealed); rev[i] = true;
       me.setState({ revealed: rev, collected: Object.keys(me._collected).length });
@@ -4538,13 +4585,42 @@ drawDebug(tries) {
     this.htReset();
   }
 
+  // The last card's "Go to Contact Me": the only way the note to Contact Me is written.
   goContactFromTakes() {
     if (!this.htOn()) return;
-    var pk = this.state.gPack, idx = Math.min(this.state.ci, 4);
-    var take = pk[idx] && !pk[idx].final ? pk[idx] : pk[4];
-    this.setState({ argueTake: take ? take.id : 0 });
+    var list = this.state.disList;
+    var note = { from: "hottakes", count: list.length,
+      takes: list.map(function (id) { var t = HOT_TAKES.filter(function (x) { return x.id === id; })[0]; return t ? t.text : ""; }) };
+    this._argueNote = note;
+    try { window.sessionStorage.setItem(ARGUE_KEY, JSON.stringify(note)); } catch (e) {}
     this._afterLeave = "RX";
     this.menuBack();
+  }
+
+  argueNoteRead() {
+    if (this._argueNote) return this._argueNote;
+    try { var raw = window.sessionStorage.getItem(ARGUE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+
+  argueNoteClear() {     // used once: gone as soon as Contact Me has read it for the greeting
+    this._argueNote = null;
+    try { window.sessionStorage.removeItem(ARGUE_KEY); } catch (e) {}
+  }
+
+  // DISAGREE (the button under a face-up card, or D): marks the take, and a red stamp thuds onto the card. Again to undo.
+  htCanDisagree() {
+    var t = this.state.gPack[this.state.ci];
+    return this.htOn() && this.state.gp === "cards" && !!t && !t.final && this.state.cDeg === 180 && !!this.state.revealed[this.state.ci];
+  }
+
+  toggleDisagree() {
+    if (!this.htCanDisagree()) return;
+    var id = this.state.gPack[this.state.ci].id;
+    var list = this.state.disList.slice(), at = list.indexOf(id);
+    if (at >= 0) { list.splice(at, 1); this.setState({ disList: list, dThud: 0 }); return; }
+    list.push(id);
+    this.setState({ disList: list, dThud: id });
+    this.cafeLater(function () { if (this.state.dThud === id) this.setState({ dThud: 0 }); }, 520);
   }
 
   onSwipeStart(e) {
@@ -4605,6 +4681,7 @@ drawDebug(tries) {
       else if (this.state.gp === "idle" && (k === "Enter" || k === " ")) { e.preventDefault(); this.openGiftBox(); }
       else if (this.state.gp === "cards" && (k === "ArrowRight" || k === "Enter")) { e.preventDefault(); this.cardNext(); }
       else if (this.state.gp === "cards" && k === "ArrowLeft") { e.preventDefault(); this.cardBack(); }
+      else if (this.state.gp === "cards" && (k === "d" || k === "D") && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); this.toggleDisagree(); }
     } else if (ph === "menu" && sc.cardType === "about") {
       if (k === "Escape") { e.preventDefault(); this.menuBack(); }
     } else if (ph === "menu" && sc.cardType === "dojo") {
@@ -4681,7 +4758,8 @@ drawDebug(tries) {
       }
       var sub = t.id === "linkedin" ? "Platform 1" : (t.id === "email" ? CONTACT.EMAIL : "In case you missed it");
       return {
-        id: t.id, img: t.img, title: t.title, sub: sub, cls: cls, x: x, y: y,
+        id: t.id, img: t.img, title: t.title, sub: sub, x: x, y: y,
+        cls: cls + (me.state.argue && t.id !== "resume" ? " glow" : ""),   // after the Hot Takes greeting: LinkedIn and Email glow
         stamp: sel === t.id && me.state.tkStamp,
         boardBtn: sel === t.id && me.state.tkBtns && t.id !== "email",
         mailBtns: sel === t.id && me.state.tkBtns && t.id === "email",
@@ -4716,8 +4794,11 @@ drawDebug(tries) {
         rarity: r.toUpperCase(),
         rarityCls: r,
         text: t.text,
-        fs: takeFontSize(t.text),
-        face: HT_IMG[t.face] || HT_IMG.smug
+        fs: takeFontSize(t.text || "x"),
+        face: HT_IMG[t.face] || HT_IMG.smug,
+        dis: !t.final && me.state.disList.indexOf(t.id) >= 0,          // the DISAGREE stamp on its corner
+        thud: !t.final && me.state.dThud === t.id,
+        score: t.final ? { x: me.state.disList.length, y: Object.keys(me._visitSeen).length, line: scoreLine(me.state.disList.length) } : null
       };
     }
     // current card always first (keeps its element between cards); the card sliding away is drawn on top
@@ -4931,6 +5012,9 @@ drawDebug(tries) {
       cardBack: function () { self.cardBack(); },
       anotherPack: function () { self.anotherPack(); },
       goContact2: function () { self.goContactFromTakes(); },
+      disOn: this.htCanDisagree(),
+      disSet: !!(cur && !cur.final && this.state.disList.indexOf(cur.id) >= 0),
+      toggleDisagree: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.toggleDisagree(); },
       cardCount: (Math.min(this.state.ci, 4) + 1) + " / 5",
       collectedCount: this.state.collected,
       giftOpen: cafeOn && ph === "gift",

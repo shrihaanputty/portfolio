@@ -682,6 +682,27 @@
   .tk-rarity.mild { color: #c0282d; }
   .tk-rarity.spicy { color: #e8730c; }
   .tk-rarity.scorching { background: linear-gradient(90deg, #ff9a00, #e8400c 55%, #b01818); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* DISAGREE: the score on the last card */
+  .tk-score { position: absolute; left: 14px; right: 14px; top: 46px; height: 300px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 16px; text-align: center; }
+  .tk-score-top { font-family: 'Press Start 2P', monospace; font-size: 15px; line-height: 1.5; color: #8a1c1c; }
+  .tk-score-num { font-family: 'Press Start 2P', monospace; font-size: 44px; line-height: 1; color: #5a1414; text-shadow: 3px 3px 0 rgba(138, 28, 28, 0.2); }
+  .tk-score-line { font-family: 'VT323', monospace; font-size: 34px; line-height: 1; color: #5a1414; }
+  /* the red DISAGREE stamp on a card's corner (it thuds down, and the card gives a tiny shake) */
+  .tk-dis-stamp { position: absolute; right: 30px; top: 52px; padding: 8px 10px 7px; border: 4px solid #b3302f; color: #b3302f;
+    font-family: 'Press Start 2P', monospace; font-size: 15px; line-height: 1; letter-spacing: 1px; background: rgba(255, 240, 230, 0.55);
+    transform: rotate(12deg); opacity: 0.92; pointer-events: none; z-index: 3;
+    box-shadow: inset 0 0 0 2px rgba(179, 48, 47, 0.35); }
+  .tk-dis-stamp.thud { animation: tk-dis-thud 0.3s cubic-bezier(.3, 0, .6, 1) both; }
+  @keyframes tk-dis-thud { 0% { transform: rotate(12deg) scale(2.3); opacity: 0; } 70% { transform: rotate(12deg) scale(0.92); opacity: 1; }
+    100% { transform: rotate(12deg) scale(1); opacity: 0.92; } }
+  .tk-scale.dshake { animation: tk-dshake 0.26s steps(4) 0.2s; }
+  @keyframes tk-dshake { 0%, 100% { transform: scale(1.2513); } 25% { transform: scale(1.2513) translate(-3px, 1px); }
+    50% { transform: scale(1.2513) translate(3px, -1px); } 75% { transform: scale(1.2513) translate(-2px, 0); } }
+  .tk-btn.tk-dis { display: inline-flex; align-items: center; gap: 10px; }
+  .tk-x-ic { width: 14px; height: 14px; fill: currentColor; flex: none; }
+  .tk-btn.tk-dis.on { background: #a8443a; box-shadow: inset 0 -4px 0 0 #6e2a22, 0 -4px 0 0 #1a120c, 0 4px 0 0 #1a120c, -4px 0 0 0 #1a120c, 4px 0 0 0 #1a120c; }
+  .tk-btn.tk-dis.on:hover { background: #b8524a; }
   .tk-face-img { position: absolute; left: 286px; top: 482px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; }
   .tk-face-img img { max-width: 48px; max-height: 48px; }
   .tk-rare { position: absolute; left: 0; right: 0; top: 34px; text-align: center; z-index: 12; font-size: 40px; letter-spacing: 3px;
@@ -812,6 +833,9 @@
   .tkt { position: absolute; width: 540px; height: 252px; z-index: 3; cursor: pointer;
     transition: left 0.45s cubic-bezier(0.3, 0.7, 0.3, 1), top 0.45s cubic-bezier(0.3, 0.7, 0.3, 1), transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1), opacity 0.35s ease; }
   .tkt-in { position: absolute; inset: 0; transition: transform 0.18s ease; }
+  /* after the Hot Takes greeting: LinkedIn and Email glow softly */
+  .tkt.glow:not(.dim) img.tkt-img { animation: tkt-glow 1.6s ease-in-out infinite; }
+  @keyframes tkt-glow { 0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 207, 58, 0.45)); } 50% { filter: drop-shadow(0 0 22px rgba(255, 207, 58, 0.9)); } }
   .tkt:not(.sel):not(.dim):hover .tkt-in { transform: translateY(-14px) rotate(-2.5deg); }
   .tkt img.tkt-img { position: absolute; left: 0; top: 0; width: 540px; height: 252px; }
   .tkt.sel { z-index: 6; cursor: default; transform: scale(1.45); }
