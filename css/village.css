@@ -773,7 +773,6 @@
   .ld-spark { position: absolute; width: 10px; height: 10px; background: #ffb43a;
     box-shadow: 10px 0 0 #ffb43a, -10px 0 0 #ffb43a, 0 10px 0 #ffb43a, 0 -10px 0 #ffb43a; animation: ld-spark 0.6s ease-out both; }
   @keyframes ld-spark { 0% { transform: translate(0, 0) scale(0.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)) scale(1); opacity: 0; } }
-  .ld-dog { position: absolute; left: 1818px; top: 1101px; }
 
   /* ===== About Me: pinned decode scene + glitching photo ===== */
   .ab-root { position: absolute; inset: 0; z-index: 5; overflow: hidden; color: #F3E6D0; background-color: #2B2523;

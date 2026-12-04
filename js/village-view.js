@@ -505,8 +505,7 @@ function renderVillage(v) {
         ] : null,
         h("div", { className: "ld-bubble-wrap" }, h("div", { className: "ld-bubble" }, v.ldText)),
         h("div", { className: `ld-bar ${v.ldFlashCls}` }, h("div", { className: "ld-fill", style: css(`width: ${v.ldFillW}px;`) })),
-        h("div", { className: "ld-pct" }, v.ldPctText),
-        h("div", { className: "ld-dog" }, h("div", { className: "spr-host", "data-spr": "ld" }))
+        h("div", { className: "ld-pct" }, v.ldPctText)
       )
     ] : null,
     v.noticeModalOpen ? [

@@ -3250,7 +3250,6 @@ class Village extends GameLogic {
     if (key === "vdog") return { area: "village", target: SPRITE_SCALE.villageDog, who: "dog", dir: st.dogDir, frame: fr, moving: st.dogMoving };
     if (key === "hchar") return { area: "inside", target: room, who: "char", dir: st.cafeCharDir, frame: fr, moving: st.cafeWalking };
     if (key === "hdog") return { area: "inside", target: roomDog, who: "dog", dir: st.cafeDogDir, frame: fr, moving: st.cafeDogMoving };
-    if (key === "ld") return { area: "loader", target: SPRITE_SCALE.loader, who: "dog", dir: "right", frame: Math.floor(st.ldTick * 33 / FRAME_MS), moving: true };
     return null;
   }
 
@@ -4803,7 +4802,6 @@ drawDebug(tries) {
     var sideNpc = cafeOn && scene.side && this.state.side && (ph === "roam" || ph === "walk") ? scene.side[this.state.side.i] : null;   // garage: a working mechanic speaking
     var htOn = this.htOn();
     var tkOn = this.tkOn();
-    var ldDog = spriteFrame(ATLAS_V, "dog", "right", Math.floor(this.state.ldTick * 33 / FRAME_MS), true);
     var stacked = typeof window !== "undefined" && window.innerWidth && window.innerWidth < 768 && !TOUCH_UI;   // phones are landscape: tickets in a row
     var sel = this.state.tkSel;
     var me = this;
@@ -5039,7 +5037,6 @@ drawDebug(tries) {
       ldFlashCls: this.state.ldFlash ? "flash" : "",
       ldFillW: Math.round(708 * Math.min(100, this.state.ldShown) / 100),
       ldPctText: Math.floor(this.state.ldShown) + "%",
-      ldDogW: ldDog.w, ldDogH: ldDog.h, ldDogBX: ldDog.bx, ldDogBY: ldDog.by,
       ticketSceneOpen: tkOn,
       tickets: tickets,
       tkBackOn: tkOn && !!this.state.tkSel && !this.state.trainOn,
